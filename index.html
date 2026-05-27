@@ -1,0 +1,1900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Search Bar — Apple Liquid Glass</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /* ============================================
+           DYNAMIC SURFACE VARS
+           --surface-tint-rgb  : average color sampled from the active
+                                 bg, shade-shifted so the bar/sheet
+                                 always contrast against the backdrop
+                                 while keeping the bg's hue.
+           --surface-accent-rgb: brightened sample, drives the rotating
+                                 ring, send button, focus halo.
+           Defaults below are only used until JS samples the active bg.
+           ============================================ */
+        :root {
+            --surface-tint-rgb: 244, 244, 246;
+            /* Fixed dark accent — used by the active send button
+               and the sent (user) chat bubble. Not pure black. */
+            --accent: #2c2c2e;
+            --on-accent: rgba(255, 255, 255, 0.98);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+            background: #0a0a0a;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* ============================================
+           CINEMATIC BACKGROUNDS
+           ============================================ */
+        .bg-layer {
+            position: absolute;
+            inset: 0;
+            background-size: cover;
+            background-position: center;
+            transition: opacity 1s ease;
+            opacity: 0;
+        }
+
+        .bg-layer.active {
+            opacity: 1;
+        }
+
+        .bg-layer::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(
+                180deg,
+                rgba(0, 0, 0, 0.15) 0%,
+                rgba(0, 0, 0, 0.05) 40%,
+                rgba(0, 0, 0, 0.05) 60%,
+                rgba(0, 0, 0, 0.3) 100%
+            );
+        }
+
+        .bg-10 { background-color: #ffffff; } /* hidden under the ecom iframe; kept so tab JS works */
+        .bg-11 { background-color: #ffffff; } /* same — Right tab's invisible bg layer */
+
+        /* ============================================
+           HEADER & LAYOUT
+           ============================================ */
+        .header {
+            position: relative;
+            z-index: 50;
+            padding-top: 50px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 24px;
+        }
+
+        h1 {
+            color: rgba(255, 255, 255, 0.95);
+            font-size: 1.8rem;
+            font-weight: 300;
+            letter-spacing: -0.5px;
+            text-shadow: 0 2px 20px rgba(0, 0, 0, 0.4);
+        }
+
+        /* ============================================
+           TAB NAVIGATION
+           ============================================ */
+        .tabs {
+            display: flex;
+            gap: 2px;
+            padding: 5px;
+            border-radius: 18px;
+            background: rgba(0, 0, 0, 0.35);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 0.5px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.3);
+        }
+
+        .tab {
+            padding: 10px 20px;
+            border-radius: 13px;
+            border: none;
+            background: transparent;
+            color: rgba(255, 255, 255, 0.5);
+            font-size: 0.82rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+        }
+
+        .tab:hover {
+            color: rgba(255, 255, 255, 0.8);
+            background: rgba(255, 255, 255, 0.06);
+        }
+
+        .tab.active {
+            background: rgba(255, 255, 255, 0.12);
+            color: rgba(255, 255, 255, 0.98);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        /* ============================================
+           CENTER CONTENT AREA
+           ============================================ */
+        .content-area {
+            position: relative;
+            z-index: 10;
+            flex: 1;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            width: 100%;
+            padding-bottom: 80px;
+        }
+
+        .tab-content {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .tab-content.active {
+            display: flex;
+        }
+
+        /* Experience tab: full-viewport ecommerce iframe with widget overlay */
+        .tab-content.ecom-tab.active {
+            display: block;
+        }
+
+        .ecom-frame {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            border: 0;
+            background: #fff;
+            z-index: 1;
+        }
+
+        .tab-content.ecom-tab .liquid-glass-wrapper {
+            position: fixed;
+            left: 50%;
+            bottom: 24px;
+            transform: translateX(-50%);
+            z-index: 100;
+        }
+
+        /* "Right" tab — same widget anchored to the bottom-right instead
+           of centred. Higher specificity (.ecom-tab.ecom-tab-right) beats
+           the centring rules and the hover overrides below. */
+        .tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper {
+            left: auto;
+            right: 24px;
+            transform: none;
+        }
+
+        .demo-label {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 1px 8px rgba(0, 0, 0, 0.4);
+        }
+
+        /* ============================================
+           SPOTLIGHT-STYLE BAR
+
+           Clean white frosted pill, soft drop shadow,
+           hairline inner highlight. Only the tint color
+           is dynamic — it samples the active bg so the
+           glass picks up its hue.
+
+           Layers:
+           1. .liquid-glass-effect — backdrop blur (frost)
+           2. .liquid-glass-tint   — light tint sampled from bg
+           3. .liquid-glass-shine  — hairline inner border
+           4. Content (search icon + input + right icons)
+           ============================================ */
+        .liquid-glass-wrapper {
+            position: relative;
+            width: 480px;
+            height: 68px;
+            border-radius: 34px;
+            display: flex;
+            align-items: center;
+            padding: 0 26px 0 18px;
+            gap: 12px;
+            cursor: text;
+            transition:
+                transform 0.3s ease,
+                box-shadow 0.3s ease,
+                width 0.4s cubic-bezier(0.32, 0.72, 0.16, 1);
+            box-shadow:
+                0 1px 0 rgba(255, 255, 255, 0.6) inset,
+                0 10px 30px rgba(0, 0, 0, 0.14),
+                0 2px 6px rgba(0, 0, 0, 0.08);
+        }
+
+        .liquid-glass-wrapper:hover {
+            transform: translateY(-4px);
+            box-shadow:
+                0 1px 0 rgba(255, 255, 255, 0.65) inset,
+                0 22px 48px rgba(0, 0, 0, 0.22),
+                0 4px 12px rgba(0, 0, 0, 0.14);
+        }
+
+        /* Focused: deeper shadow + a soft halo that uses the
+           dynamic surface tint, so the glow takes on the bg hue. */
+        .liquid-glass-wrapper:focus-within {
+            box-shadow:
+                0 1px 0 rgba(255, 255, 255, 0.7) inset,
+                0 16px 40px rgba(0, 0, 0, 0.22),
+                0 2px 8px rgba(0, 0, 0, 0.10),
+                0 0 36px 4px rgba(var(--surface-tint-rgb), 0.75),
+                0 0 90px 26px rgba(var(--surface-tint-rgb), 0.42);
+        }
+
+        /* Layer 1: Frost — backdrop blur + saturation.
+           translateZ + will-change force a dedicated GPU layer
+           so the backdrop-filter renders synchronously. */
+        .liquid-glass-effect {
+            position: absolute;
+            z-index: 0;
+            inset: 0;
+            border-radius: 34px;
+            backdrop-filter: blur(48px) saturate(200%);
+            -webkit-backdrop-filter: blur(48px) saturate(200%);
+            overflow: hidden;
+            transform: translateZ(0);
+            will-change: backdrop-filter;
+        }
+
+        /* Layer 2: Tint — light frosted material, sampled hue from bg. */
+        .liquid-glass-tint {
+            position: absolute;
+            z-index: 1;
+            inset: 0;
+            border-radius: 34px;
+            background: rgba(var(--surface-tint-rgb), 0.88);
+            transition: background 0.4s ease;
+        }
+
+        /* Layer 3: Hairline inner border — Spotlight's quiet edge. */
+        .liquid-glass-shine {
+            position: absolute;
+            z-index: 2;
+            inset: 0;
+            border-radius: 34px;
+            pointer-events: none;
+            box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+        }
+
+        /* ============================================
+           ICONS — independent, no fill / no bubble
+           ============================================ */
+        .search-icon {
+            width: 22px;
+            height: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 5;
+            flex-shrink: 0;
+            color: rgba(0, 0, 0, 0.55);
+        }
+        .search-icon svg { width: 20px; height: 20px; }
+
+        .placeholder {
+            color: rgba(0, 0, 0, 0.85);
+            font-size: 1.15rem;
+            font-weight: 400;
+            z-index: 5;
+            flex: 1;
+            min-width: 0;
+            background: transparent;
+            border: none;
+            outline: none;
+            padding: 0;
+            font-family: inherit;
+            letter-spacing: -0.2px;
+        }
+        .placeholder::placeholder {
+            color: rgba(0, 0, 0, 0.42);
+            font-weight: 400;
+        }
+
+        .right-icons {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            z-index: 5;
+            flex-shrink: 0;
+        }
+
+        .right-icons .icon {
+            width: 22px;
+            height: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            padding: 0;
+            background: transparent;
+            color: rgba(0, 0, 0, 0.55);
+            cursor: pointer;
+            transition: color 0.2s ease, transform 0.2s ease;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        .right-icons .icon:hover  { color: rgba(0, 0, 0, 0.85); }
+        .right-icons .icon:active { transform: scale(0.92); }
+        .right-icons .icon svg    { width: 18px; height: 18px; }
+
+        /* Send button — filled circle in the fixed dark accent. */
+        .right-icons .icon.send {
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background: var(--accent);
+            color: var(--on-accent);
+            cursor: pointer;
+            transition: background 0.25s ease, color 0.25s ease, transform 0.2s ease;
+        }
+        .right-icons .icon.send svg {
+            width: 17px;
+            height: 17px;
+        }
+
+        /* Disabled override — input is empty, no message to send. */
+        .right-icons .icon.send.disabled {
+            background: rgba(0, 0, 0, 0.08);
+            color: rgba(0, 0, 0, 0.32);
+            cursor: not-allowed;
+            pointer-events: none;
+        }
+
+        /* ============================================
+           AI SUGGESTION SHEET
+           Appears 4px above the bar on focus, or stays open
+           once a chat has started. Holds two views: the
+           initial chip suggestions and the chat transcript.
+           ============================================ */
+        .ai-sheet {
+            position: absolute;
+            bottom: calc(100% + 8px);
+            left: 0;
+            right: 0;
+            padding: 14px 16px;
+            border-radius: 28px;
+            backdrop-filter: blur(72px) saturate(200%);
+            -webkit-backdrop-filter: blur(72px) saturate(200%);
+            background: rgba(var(--surface-tint-rgb), 0.88);
+            box-shadow:
+                inset 0 0 0 0.5px rgba(0, 0, 0, 0.08),
+                inset 0 1px 0 rgba(255, 255, 255, 0.6),
+                0 12px 40px rgba(0, 0, 0, 0.16),
+                0 2px 8px rgba(0, 0, 0, 0.08);
+            opacity: 0;
+            transform: translateY(6px);
+            transition:
+                opacity 0.28s ease,
+                transform 0.28s ease,
+                background 0.4s ease;
+            pointer-events: none;
+        }
+
+        .liquid-glass-wrapper:focus-within .ai-sheet,
+        .liquid-glass-wrapper.has-chat .ai-sheet {
+            opacity: 1;
+            transform: translateY(0);
+            pointer-events: auto;
+        }
+
+        /* Header — appears once a chat has started. Logo on the
+           left, expand + close actions on the right. Sits directly
+           on the sheet's glass material — no border, no button
+           circles, white glyphs throughout. */
+        .ai-header {
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            padding: 2px 2px 10px;
+            margin-bottom: 8px;
+            border-bottom: 0.5px solid rgba(0, 0, 0, 0.10);
+        }
+        .ai-sheet.chatting .ai-header { display: flex; }
+
+        .ai-logo {
+            width: 26px;
+            height: 26px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: rgba(0, 0, 0, 0.78);
+        }
+        .ai-logo svg { width: 22px; height: 22px; }
+
+        .ai-header-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .ai-header-btn {
+            width: 24px;
+            height: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: none;
+            padding: 0;
+            background: transparent;
+            color: rgba(0, 0, 0, 0.55);
+            cursor: pointer;
+            transition: color 0.2s ease, transform 0.15s ease;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        .ai-header-btn:hover  { color: rgba(0, 0, 0, 0.85); }
+        .ai-header-btn:active { transform: scale(0.92); }
+        .ai-header-btn svg    { width: 16px; height: 16px; }
+
+        /* Show collapse icon when expanded, hide the expand icon */
+        .ai-collapse-icon { display: none; }
+        .ai-sheet.expanded .ai-expand-icon   { display: none; }
+        .ai-sheet.expanded .ai-collapse-icon { display: inline-block; }
+
+        /* Expanded mode — wider bar + taller sheet, aligned. The
+           wrapper widens; the sheet (positioned with left:0/right:0)
+           follows along automatically. Both stay horizontally
+           centered because .content-area is a centering flex parent. */
+        .liquid-glass-wrapper.expanded {
+            width: min(90vw, 720px);
+        }
+
+        .ai-sheet.expanded {
+            height: min(70vh, 560px);
+            display: flex;
+            flex-direction: column;
+        }
+        .ai-sheet.expanded .ai-chat {
+            max-height: none;
+            flex: 1;
+        }
+
+        /* Chips view — initial state */
+        .ai-chips {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            justify-content: flex-start;
+        }
+
+        /* Chat view — appears once a question has been asked */
+        .ai-chat {
+            display: none;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 320px;
+            overflow-y: auto;
+            padding: 2px;
+        }
+
+        .ai-sheet.chatting .ai-chips { display: none; }
+        .ai-sheet.chatting .ai-chat  { display: flex; }
+
+        /* Once a chat starts, the sheet locks to a fixed height
+           instead of growing/shrinking with message content. */
+        .ai-sheet.chatting {
+            height: min(540px, 70vh);
+            display: flex;
+            flex-direction: column;
+        }
+        .ai-sheet.chatting .ai-chat {
+            flex: 1;
+            max-height: none;
+        }
+
+        /* Message bubbles — fully rounded on all corners */
+        .ai-message {
+            max-width: 80%;
+            padding: 9px 16px;
+            border-radius: 22px;
+            font-size: 0.88rem;
+            line-height: 1.4;
+            word-wrap: break-word;
+            animation: msgIn 0.25s ease;
+        }
+
+        @keyframes msgIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Sent (user) — right side, fixed dark accent fill. */
+        .ai-message.user {
+            align-self: flex-end;
+            background: var(--accent);
+            color: var(--on-accent);
+        }
+
+        /* Received (AI) — left side, slightly darker surface chip
+           on the (already light) sheet so it reads against the tint. */
+        .ai-message.ai {
+            align-self: flex-start;
+            background: rgba(0, 0, 0, 0.06);
+            color: rgba(0, 0, 0, 0.85);
+            box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.06);
+        }
+
+        /* Chips: subtle dark-tinted pill so they sit on the
+           light sheet without competing with the input. */
+        .ai-chip {
+            padding: 8px 14px;
+            border-radius: 999px;
+            border: none;
+            background: rgba(0, 0, 0, 0.06);
+            color: rgba(0, 0, 0, 0.78);
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s ease, transform 0.15s ease;
+            white-space: nowrap;
+            -webkit-appearance: none;
+            appearance: none;
+            box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.05);
+        }
+        .ai-chip:hover  { background: rgba(0, 0, 0, 0.10); }
+        .ai-chip:active { transform: scale(0.96); }
+
+        /* ============================================
+           EXPERIENCE TAB — collapsed → expanded widget
+           Resting:  small pill with search icon + shortcut.
+                     pulsing glow border; no input visible.
+           Active:   widens to full bar, input + icons appear,
+                     chip sheet pops above. Glass picks up a
+                     specular top-sheen so it reads as lit.
+           NOTE: wrapper is fixed-centered with translateX(-50%);
+                 every transform here must preserve that.
+           ============================================ */
+
+        /* Bar's frost. Tint bumped to 0.80 so the icons + placeholder
+           stay readable when a dark area of the host shows through. */
+        .ecom-tab .liquid-glass-effect {
+            backdrop-filter: blur(28px) saturate(180%);
+            -webkit-backdrop-filter: blur(28px) saturate(180%);
+        }
+        .ecom-tab .liquid-glass-tint {
+            background: rgba(248, 248, 248, 0.80);
+        }
+
+        /* Base wrapper styling shared across resting & active */
+        .ecom-tab .liquid-glass-wrapper {
+            animation: expGlowPulse 2.8s ease-in-out infinite;
+            transition:
+                width 0.42s cubic-bezier(0.32, 0.72, 0.16, 1),
+                height 0.42s cubic-bezier(0.32, 0.72, 0.16, 1),
+                padding 0.42s cubic-bezier(0.32, 0.72, 0.16, 1),
+                border-radius 0.42s cubic-bezier(0.32, 0.72, 0.16, 1),
+                transform 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        /* Resting pill dimensions */
+        .ecom-tab .liquid-glass-wrapper:not(.exp-active) {
+            width: 260px;
+            height: 56px;
+            border-radius: 28px;
+            padding: 0 14px 0 16px;
+            gap: 10px;
+            cursor: pointer;
+        }
+
+        /* Active (expanded) dimensions */
+        .ecom-tab .liquid-glass-wrapper.exp-active {
+            width: min(90vw, 560px);
+            height: 64px;
+            border-radius: 32px;
+            padding: 0 8px 0 20px;
+            cursor: text;
+        }
+
+        /* Hover overrides — must include translateX(-50%) to keep centering */
+        .tab-content.ecom-tab .liquid-glass-wrapper:hover {
+            transform: translateX(-50%);
+        }
+        .tab-content.ecom-tab .liquid-glass-wrapper:not(.exp-active):hover {
+            transform: translateX(-50%) translateY(-2px) scale(1.02);
+        }
+
+        /* Right tab hover — no horizontal translate needed since wrapper
+           is anchored, not centred. */
+        .tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper:hover {
+            transform: none;
+        }
+        .tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper:not(.exp-active):hover {
+            transform: translateY(-2px) scale(1.02);
+        }
+
+        /* IMPORTANT: stroke first (first shadow in list paints on top).
+           Otherwise the dark drop shadows wash over it and the stroke
+           reads as grey. */
+        @keyframes expGlowPulse {
+            0%, 100% {
+                box-shadow:
+                    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+                    inset 0 0 0 0.5px rgba(255, 255, 255, 0.55),
+                    0 0 0 1px rgba(255, 255, 255, 1),
+                    0 2px 6px rgba(0, 0, 0, 0.10),
+                    0 14px 32px rgba(0, 0, 0, 0.16),
+                    0 0 28px 2px rgba(255, 255, 255, 0.32),
+                    0 0 60px 12px rgba(140, 200, 255, 0.42),
+                    0 0 110px 32px rgba(180, 140, 255, 0.18);
+            }
+            50% {
+                box-shadow:
+                    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+                    inset 0 0 0 0.5px rgba(255, 255, 255, 0.70),
+                    0 0 0 1px rgba(255, 255, 255, 1),
+                    0 2px 6px rgba(0, 0, 0, 0.10),
+                    0 14px 32px rgba(0, 0, 0, 0.16),
+                    0 0 44px 6px rgba(255, 255, 255, 0.5),
+                    0 0 90px 22px rgba(140, 200, 255, 0.58),
+                    0 0 150px 44px rgba(180, 140, 255, 0.30);
+            }
+        }
+
+        /* Toggle which content is shown */
+        .ecom-tab .liquid-glass-wrapper:not(.exp-active) .placeholder,
+        .ecom-tab .liquid-glass-wrapper:not(.exp-active) .right-icons {
+            display: none;
+        }
+        .ecom-tab .liquid-glass-wrapper.exp-active .exp-hint,
+        .ecom-tab .liquid-glass-wrapper.exp-active .exp-shortcut {
+            display: none;
+        }
+
+        /* Resting label + shortcut */
+        .ecom-tab .exp-hint {
+            flex: 1;
+            color: rgba(0, 0, 0, 0.55);
+            font-size: 0.98rem;
+            letter-spacing: -0.1px;
+            z-index: 5;
+            user-select: none;
+        }
+
+        .ecom-tab .exp-shortcut {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: rgba(0, 0, 0, 0.68);
+            background: rgba(255, 255, 255, 0.75);
+            padding: 5px 9px;
+            border-radius: 8px;
+            letter-spacing: 0.5px;
+            box-shadow:
+                inset 0 0.5px 0 rgba(255, 255, 255, 1),
+                inset 0 0 0 0.5px rgba(0, 0, 0, 0.10),
+                0 1px 2px rgba(0, 0, 0, 0.06);
+            z-index: 5;
+            user-select: none;
+            flex-shrink: 0;
+        }
+
+        /* Premium left-side lighting on the bar (light mode only). A
+           soft white-to-transparent sweep at ~100° angle: bright on the
+           left edge, fading off through the middle, untouched on the
+           right. Imitates a directional light source hitting the bar
+           from the upper-left. Sits at z-index 3 (above shine, below
+           content) so it brightens the surface but never overlays text. */
+        .ecom-tab .liquid-glass-wrapper:not(.widget-dark)::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background: linear-gradient(100deg,
+                rgba(255, 255, 255, 0.65) 0%,
+                rgba(255, 255, 255, 0.35) 12%,
+                rgba(255, 255, 255, 0.12) 32%,
+                rgba(255, 255, 255, 0)    58%);
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        /* Glass lighting — applied to the SHINE layer (topmost) so the
+           bright top edge isn't covered by the tint underneath.
+           Mirrors the sheet's own inset shadow recipe. The negative
+           bottom inset is a subtle dark gradient that gives the pill a
+           sense of depth (like a shallow dish, not a flat sticker). */
+        .ecom-tab .liquid-glass-shine {
+            box-shadow:
+                inset 0 1.5px 0 rgba(255, 255, 255, 1),
+                inset 0 0 0 0.5px rgba(255, 255, 255, 0.55),
+                inset 0 -1px 0 rgba(255, 255, 255, 0.30),
+                inset 0 -10px 16px -8px rgba(0, 0, 0, 0.10);
+        }
+        .ecom-tab .liquid-glass-shine::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background:
+                linear-gradient(180deg,
+                    rgba(255, 255, 255, 0.55) 0%,
+                    rgba(255, 255, 255, 0.18) 22%,
+                    rgba(255, 255, 255, 0.04) 45%,
+                    rgba(255, 255, 255, 0) 65%),
+                linear-gradient(0deg,
+                    rgba(255, 255, 255, 0.30) 0%,
+                    rgba(255, 255, 255, 0) 28%);
+            pointer-events: none;
+        }
+
+        /* Chip sheet — push a bit further off the bar so chips read as
+           independent floating pills, not stuck to it. Sheet tint matches
+           the bar (0.80) so the AI bubble has a distinct surface to sit
+           on instead of camouflaging into the host backdrop. */
+        .ecom-tab .ai-sheet {
+            bottom: calc(100% + 14px);
+            border-radius: 24px;
+            background: rgba(255, 255, 255, 0.80);
+            backdrop-filter: blur(28px) saturate(180%);
+            -webkit-backdrop-filter: blur(28px) saturate(180%);
+            box-shadow:
+                inset 0 1.5px 0 rgba(255, 255, 255, 1),
+                inset 0 0 0 0.5px rgba(255, 255, 255, 0.55),
+                0 16px 44px rgba(0, 0, 0, 0.18),
+                0 4px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        /* Pre-chat: drop the sheet's container so chips float on their own */
+        .ecom-tab .ai-sheet:not(.chatting) {
+            background: transparent;
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+            box-shadow: none;
+            padding: 0;
+        }
+        .ecom-tab .ai-sheet:not(.chatting) .ai-chips {
+            justify-content: flex-start;
+        }
+
+        .ecom-tab .ai-chip {
+            padding: 10px 16px;
+            font-size: 0.88rem;
+            background: linear-gradient(180deg,
+                rgba(255, 255, 255, 0.92),
+                rgba(255, 255, 255, 0.70));
+            backdrop-filter: blur(20px) saturate(180%);
+            -webkit-backdrop-filter: blur(20px) saturate(180%);
+            box-shadow:
+                inset 0 0.5px 0 rgba(255, 255, 255, 1),
+                inset 0 0 0 0.5px rgba(255, 255, 255, 0.75),
+                0 6px 18px rgba(0, 0, 0, 0.14),
+                0 1px 4px rgba(0, 0, 0, 0.08);
+            color: rgba(0, 0, 0, 0.82);
+        }
+        .ecom-tab .ai-chip:hover {
+            background: linear-gradient(180deg,
+                rgba(255, 255, 255, 1),
+                rgba(255, 255, 255, 0.82));
+            box-shadow:
+                inset 0 0.5px 0 rgba(255, 255, 255, 1),
+                inset 0 0 0 0.5px rgba(255, 255, 255, 0.9),
+                0 8px 22px rgba(0, 0, 0, 0.16),
+                0 1px 4px rgba(0, 0, 0, 0.08);
+        }
+
+        /* Fixed-height chat sheet in Experience tab */
+        .ecom-tab .ai-sheet.chatting {
+            height: 460px;
+        }
+
+        /* AI bubble: solid fill (not translucent) in light mode so the
+           text stays readable regardless of what's behind the sheet.
+           Hairline white stroke defines its edge against any backdrop.
+           Dark mode keeps its own override below. */
+        .ecom-tab .ai-message.ai {
+            background: #ececef;
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.95);
+        }
+
+        /* Expanded mode (toggled by the diagonal-arrows button) — bigger
+           bar + taller chat panel. Must out-specify the .exp-active rules
+           above, which is why both classes are chained. */
+        .ecom-tab .liquid-glass-wrapper.exp-active.expanded {
+            width: min(94vw, 760px);
+        }
+        .ecom-tab .ai-sheet.chatting.expanded {
+            height: min(78vh, 640px);
+        }
+
+        /* Typing indicator — shown between user message and AI reply */
+        .ecom-tab .ai-loader {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 12px 16px;
+            width: max-content;
+        }
+        .ecom-tab .ai-loader .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: rgba(0, 0, 0, 0.45);
+            animation: aiDotPulse 1.1s ease-in-out infinite;
+        }
+        .ecom-tab .ai-loader .dot:nth-child(2) { animation-delay: 0.16s; }
+        .ecom-tab .ai-loader .dot:nth-child(3) { animation-delay: 0.32s; }
+        @keyframes aiDotPulse {
+            0%, 80%, 100% { opacity: 0.25; transform: translateY(0); }
+            40%           { opacity: 1;    transform: translateY(-3px); }
+        }
+
+        /* ============================================
+           DEMO-ONLY: host switcher
+           Flips the iframe + parent body bg between a
+           light host (vegnonveg) and the dark host stub
+           so the production luminance detection can be
+           exercised against both. Would be removed from
+           a production embed.
+           ============================================ */
+        .host-switch {
+            position: fixed;
+            top: 14px;
+            right: 16px;
+            z-index: 200;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 14px;
+            border-radius: 999px;
+            border: 0.5px solid rgba(255, 255, 255, 0.28);
+            background: rgba(0, 0, 0, 0.55);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            color: rgba(255, 255, 255, 0.95);
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif;
+            font-size: 0.78rem;
+            font-weight: 500;
+            letter-spacing: 0.2px;
+            cursor: pointer;
+            transition: background 0.2s, border-color 0.2s, transform 0.15s;
+            -webkit-appearance: none;
+            appearance: none;
+        }
+        .host-switch:hover {
+            background: rgba(0, 0, 0, 0.78);
+            border-color: rgba(255, 255, 255, 0.42);
+        }
+        .host-switch:active { transform: scale(0.96); }
+        .host-switch .dot {
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #fff;
+            box-shadow: 0 0 6px rgba(255, 255, 255, 0.7);
+        }
+        .host-switch[data-host="dark"] .dot {
+            background: #2c2c2e;
+            box-shadow: 0 0 6px rgba(0, 0, 0, 0.7), inset 0 0 0 0.5px rgba(255, 255, 255, 0.4);
+        }
+
+        /* ============================================
+           DARK PALETTE
+           Triggered by JS when the host's body background
+           luminance is below threshold. Applies only to
+           the Experience tab widget — every other tab is
+           left untouched. Inverts surface, text, icons,
+           message bubbles, send button, and glow.
+           ============================================ */
+        .ecom-tab .liquid-glass-wrapper.widget-dark {
+            animation: expGlowPulseDark 2.8s ease-in-out infinite;
+        }
+        /* Vignette tint: mid-dark grey in the centre, fading to black at
+           the edges. Each stop bumped ~10pts so the bar holds up as a
+           dark glass surface even over bright/colourful host content. */
+        .ecom-tab .liquid-glass-wrapper.widget-dark .liquid-glass-tint {
+            background: radial-gradient(
+                ellipse 100% 110% at 50% 50%,
+                rgba(48, 50, 60, 0.55) 0%,
+                rgba(34, 36, 44, 0.72) 55%,
+                rgba(0, 0, 0, 0.82) 100%);
+        }
+        /* Stronger frost — bumped to 40px so the colours behind blur
+           into proper milky glass instead of bleeding through. */
+        .ecom-tab .liquid-glass-wrapper.widget-dark .liquid-glass-effect {
+            backdrop-filter: blur(40px) saturate(200%);
+            -webkit-backdrop-filter: blur(40px) saturate(200%);
+        }
+        /* Premium left-side directional light, dark-tuned. Much softer
+           than the light-mode counterpart — dark surfaces should pick up
+           the light, not turn into a backlit panel. */
+        .ecom-tab .liquid-glass-wrapper.widget-dark::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            border-radius: inherit;
+            background: linear-gradient(100deg,
+                rgba(255, 255, 255, 0.14) 0%,
+                rgba(255, 255, 255, 0.05) 20%,
+                rgba(255, 255, 255, 0.01) 42%,
+                rgba(255, 255, 255, 0)    62%);
+            pointer-events: none;
+            z-index: 3;
+        }
+        /* Top highlight + inner bottom shadow for clear front-to-back
+           depth, on top of the vignette's left-to-right depth in the
+           tint. The dark inner-bottom gradient pushes the lower half of
+           the pill back so the surface doesn't read as flat plastic. */
+        .ecom-tab .liquid-glass-wrapper.widget-dark .liquid-glass-shine {
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.32),
+                inset 0 -12px 20px -10px rgba(0, 0, 0, 0.55);
+        }
+        .ecom-tab .liquid-glass-wrapper.widget-dark .liquid-glass-shine::before {
+            background:
+                linear-gradient(180deg,
+                    rgba(255, 255, 255, 0.18) 0%,
+                    rgba(255, 255, 255, 0.06) 22%,
+                    rgba(255, 255, 255, 0.01) 45%,
+                    rgba(255, 255, 255, 0) 65%),
+                linear-gradient(0deg,
+                    rgba(255, 255, 255, 0.10) 0%,
+                    rgba(255, 255, 255, 0) 28%);
+        }
+
+        /* Stroke is a soft light grey (rgb 200,205,220) instead of pure
+           white — reads as a premium edge against the dark glass without
+           punching through. Lighting insets are toned down so the bar
+           reads as a dark surface, not a backlit one. */
+        @keyframes expGlowPulseDark {
+            0%, 100% {
+                box-shadow:
+                    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+                    0 0 0 1px rgba(70, 78, 92, 0.90),
+                    0 4px 12px rgba(0, 0, 0, 0.70),
+                    0 22px 48px rgba(0, 0, 0, 0.65),
+                    0 0 28px 2px rgba(120, 180, 255, 0.18),
+                    0 0 70px 14px rgba(100, 130, 220, 0.22),
+                    0 0 130px 36px rgba(120, 90, 200, 0.16);
+            }
+            50% {
+                box-shadow:
+                    inset 0 1px 0 rgba(255, 255, 255, 0.26),
+                    0 0 0 1px rgba(70, 78, 92, 0.90),
+                    0 4px 12px rgba(0, 0, 0, 0.70),
+                    0 22px 48px rgba(0, 0, 0, 0.65),
+                    0 0 44px 5px rgba(120, 180, 255, 0.30),
+                    0 0 100px 24px rgba(100, 130, 220, 0.40),
+                    0 0 170px 50px rgba(120, 90, 200, 0.28);
+            }
+        }
+
+        /* Active wrapper halo in dark mode — cool blue, grey stroke */
+        .ecom-tab .liquid-glass-wrapper.widget-dark.exp-active {
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.26),
+                0 0 0 1px rgba(200, 205, 220, 0.45),
+                0 4px 12px rgba(0, 0, 0, 0.70),
+                0 22px 52px rgba(0, 0, 0, 0.65),
+                0 0 56px 8px rgba(140, 180, 255, 0.40);
+        }
+
+        /* Chat sheet — same glass recipe as the input bar so the two
+           read as one material: mid-dark grey at 0.58 (bumped from 0.42),
+           blur 40px saturate 200%. Single thin top highlight; no perimeter
+           rim. */
+        .ecom-tab .liquid-glass-wrapper.widget-dark ~ .ai-sheet,
+        .ecom-tab .liquid-glass-wrapper.widget-dark .ai-sheet {
+            background: rgba(48, 50, 60, 0.58);
+            backdrop-filter: blur(40px) saturate(200%);
+            -webkit-backdrop-filter: blur(40px) saturate(200%);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.28),
+                0 16px 44px rgba(0, 0, 0, 0.45),
+                0 4px 12px rgba(0, 0, 0, 0.25);
+        }
+        /* Pre-chat sheet stays fully invisible in dark too — chips float
+           on their own. Mirror the light-mode override completely
+           (background + filter + shadow + padding all zeroed). */
+        .ecom-tab .liquid-glass-wrapper.widget-dark .ai-sheet:not(.chatting) {
+            background: transparent;
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+            box-shadow: none;
+            padding: 0;
+        }
+
+        /* Chip pills — same smoky-dark-glass recipe as the bar:
+           a dark tint base + a subtle white top-down gradient for the
+           lit-from-above feel + the mellow light-grey edge stroke.
+           Backdrop-filter (inherited from the base .ai-chip rule) does
+           the actual blurring. */
+        .ecom-tab .liquid-glass-wrapper.widget-dark .ai-chip {
+            background:
+                linear-gradient(180deg,
+                    rgba(255, 255, 255, 0.14),
+                    rgba(255, 255, 255, 0.04)),
+                rgba(15, 15, 22, 0.55);
+            color: rgba(255, 255, 255, 0.92);
+            box-shadow:
+                inset 0 0.5px 0 rgba(255, 255, 255, 0.28),
+                0 0 0 1px rgba(200, 205, 220, 0.32),
+                0 6px 16px rgba(0, 0, 0, 0.45);
+        }
+        .ecom-tab .liquid-glass-wrapper.widget-dark .ai-chip:hover {
+            background:
+                linear-gradient(180deg,
+                    rgba(255, 255, 255, 0.22),
+                    rgba(255, 255, 255, 0.08)),
+                rgba(20, 20, 28, 0.65);
+            box-shadow:
+                inset 0 0.5px 0 rgba(255, 255, 255, 0.4),
+                0 0 0 1px rgba(200, 205, 220, 0.50),
+                0 8px 22px rgba(0, 0, 0, 0.50);
+        }
+
+        /* Message bubbles — invert: user becomes a LIGHT bubble, AI becomes faint white-on-dark */
+        .ecom-tab .liquid-glass-wrapper.widget-dark .ai-message.user {
+            background: #f5f5f7;
+            color: rgba(0, 0, 0, 0.88);
+        }
+        /* AI bubble: solid fill that's clearly lighter than the dark
+           chat sheet (~#1c1c20 effective) so the bubble reads as its
+           own surface rather than blending into the sheet. Subtle white
+           hairline stroke for definition without harshness. */
+        .ecom-tab .liquid-glass-wrapper.widget-dark .ai-message.ai {
+            background: #3a3d48;
+            color: rgba(255, 255, 255, 0.94);
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.16);
+        }
+
+        /* Loader dots */
+        .ecom-tab .liquid-glass-wrapper.widget-dark .ai-loader .dot {
+            background: rgba(255, 255, 255, 0.55);
+        }
+
+        /* Input + placeholder */
+        .ecom-tab .liquid-glass-wrapper.widget-dark .placeholder {
+            color: rgba(255, 255, 255, 0.92);
+        }
+        .ecom-tab .liquid-glass-wrapper.widget-dark .placeholder::placeholder {
+            color: rgba(255, 255, 255, 0.45);
+        }
+
+        /* Icons (search, add, voice) */
+        .ecom-tab .liquid-glass-wrapper.widget-dark .search-icon,
+        .ecom-tab .liquid-glass-wrapper.widget-dark .right-icons .icon {
+            color: rgba(255, 255, 255, 0.62);
+        }
+        .ecom-tab .liquid-glass-wrapper.widget-dark .right-icons .icon:hover {
+            color: rgba(255, 255, 255, 0.95);
+        }
+
+        /* Send button — light circle with dark arrow */
+        .ecom-tab .liquid-glass-wrapper.widget-dark .right-icons .icon.send {
+            background: rgba(255, 255, 255, 0.95);
+            color: #1a1a1c;
+        }
+        .ecom-tab .liquid-glass-wrapper.widget-dark .right-icons .icon.send.disabled {
+            background: rgba(255, 255, 255, 0.14);
+            color: rgba(255, 255, 255, 0.30);
+        }
+
+        /* Chat header */
+        .ecom-tab .liquid-glass-wrapper.widget-dark .ai-header {
+            border-bottom-color: rgba(255, 255, 255, 0.12);
+        }
+        .ecom-tab .liquid-glass-wrapper.widget-dark .ai-logo,
+        .ecom-tab .liquid-glass-wrapper.widget-dark .ai-header-btn {
+            color: rgba(255, 255, 255, 0.65);
+        }
+        .ecom-tab .liquid-glass-wrapper.widget-dark .ai-header-btn:hover {
+            color: rgba(255, 255, 255, 0.95);
+        }
+
+        /* Resting hint */
+        .ecom-tab .liquid-glass-wrapper.widget-dark .exp-hint {
+            color: rgba(255, 255, 255, 0.55);
+        }
+
+        /* Shortcut pill */
+        .ecom-tab .liquid-glass-wrapper.widget-dark .exp-shortcut {
+            background: rgba(255, 255, 255, 0.14);
+            color: rgba(255, 255, 255, 0.85);
+            box-shadow:
+                inset 0 0.5px 0 rgba(255, 255, 255, 0.40),
+                inset 0 0 0 0.5px rgba(255, 255, 255, 0.20),
+                0 1px 2px rgba(0, 0, 0, 0.25);
+        }
+
+        /* ============================================
+           VARIANT ACCENTS
+           Each capsule sets its own --accent (the bright
+           arc on the rotating border) plus --accent-dim
+           (the base ring) and --glow (the focus halo).
+           v0 (the active variant) inherits its accents from
+           :root, which JS keeps in sync with the bg.
+           ============================================ */
+
+        /* Colored variants keep their own subtle tints. */
+        .search-bar-v1 {
+            --accent: #00d4aa;
+            --accent-dim: rgba(0, 212, 170, 0.30);
+            --glow: rgba(0, 212, 170, 0.45);
+        }
+        .search-bar-v1 .liquid-glass-tint { background: rgba(0, 180, 150, 0.06); }
+
+        .search-bar-v2 {
+            --accent: #a78bfa;
+            --accent-dim: rgba(139, 92, 246, 0.30);
+            --glow: rgba(139, 92, 246, 0.45);
+        }
+        .search-bar-v2 .liquid-glass-tint { background: rgba(99, 102, 241, 0.06); }
+
+        .search-bar-v3 {
+            --accent: #00c896;
+            --accent-dim: rgba(0, 200, 150, 0.30);
+            --glow: rgba(0, 200, 150, 0.45);
+        }
+        .search-bar-v3 .liquid-glass-tint { background: rgba(0, 200, 150, 0.05); }
+
+        .search-bar-v4 {
+            --accent: #ffb464;
+            --accent-dim: rgba(255, 160, 80, 0.30);
+            --glow: rgba(255, 160, 80, 0.45);
+        }
+        .search-bar-v4 .liquid-glass-tint { background: rgba(255, 140, 66, 0.05); }
+
+        .search-bar-v5 {
+            --accent: #00ffc8;
+            --accent-dim: rgba(0, 220, 180, 0.30);
+            --glow: rgba(0, 220, 180, 0.45);
+        }
+        .search-bar-v5 .liquid-glass-tint { background: rgba(0, 255, 200, 0.04); }
+
+        /* Icons + text render as dark glyphs against the
+           lightened Spotlight surface — no blend trickery needed. */
+
+    </style>
+</head>
+<body>
+    <!-- BACKGROUND LAYERS (hidden behind ecom iframes; kept for tab JS) -->
+    <div class="bg-layer bg-10 active"></div>
+    <div class="bg-layer bg-11"></div>
+
+    <!-- HEADER + TABS -->
+    <div class="header">
+        <div class="tabs">
+            <button class="tab active" data-tab="10">Middle</button>
+            <button class="tab" data-tab="11">Right</button>
+        </div>
+    </div>
+
+    <!-- CENTER CONTENT -->
+    <div class="content-area">
+        <!-- TAB 10: Experience — full ecommerce site (vegnonveg) with widget overlay -->
+        <div class="tab-content ecom-tab active" data-tab="10">
+            <iframe class="ecom-frame" src="https://www.vegnonveg.com/" title="VegNonVeg Home" loading="eager"></iframe>
+            <!-- DEMO ONLY: host switcher exercises the luminance detection -->
+            <button class="host-switch" type="button" data-host="light" aria-label="Switch host">
+                <span class="dot"></span>
+                <span class="host-switch-label">Light host</span>
+                <span aria-hidden="true">⇄</span>
+            </button>
+            <div class="liquid-glass-wrapper search-bar-v0">
+                <div class="liquid-glass-effect"></div>
+                <div class="liquid-glass-tint"></div>
+                <div class="liquid-glass-shine"></div>
+
+                <div class="ai-sheet">
+                    <div class="ai-header">
+                        <div class="ai-logo" aria-label="AI">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 1.5l1.7 6.3 6.3 1.7-6.3 1.7-1.7 6.3-1.7-6.3-6.3-1.7 6.3-1.7z"/>
+                            </svg>
+                        </div>
+                        <div class="ai-header-actions">
+                            <button class="ai-header-btn ai-expand" aria-label="Toggle size">
+                                <svg class="ai-expand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="14 4 20 4 20 10"/>
+                                    <polyline points="10 20 4 20 4 14"/>
+                                    <line x1="14" y1="10" x2="20" y2="4"/>
+                                    <line x1="10" y1="14" x2="4" y2="20"/>
+                                </svg>
+                                <svg class="ai-collapse-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="14 4 14 10 20 10"/>
+                                    <polyline points="10 20 10 14 4 14"/>
+                                    <line x1="14" y1="10" x2="20" y2="4"/>
+                                    <line x1="10" y1="14" x2="4" y2="20"/>
+                                </svg>
+                            </button>
+                            <button class="ai-header-btn ai-close" aria-label="Close">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                                    <line x1="6" y1="6" x2="18" y2="18"/>
+                                    <line x1="18" y1="6" x2="6" y2="18"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="ai-chips">
+                        <button class="ai-chip">What can you do?</button>
+                        <button class="ai-chip">Explain a concept</button>
+                        <button class="ai-chip">Help me brainstorm</button>
+                    </div>
+                    <div class="ai-chat"></div>
+                </div>
+
+                <div class="search-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="7"/>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    </svg>
+                </div>
+                <span class="exp-hint">Ask anything</span>
+                <input class="placeholder" type="text" placeholder="Ask anything...">
+
+                <div class="right-icons">
+                    <button class="icon" aria-label="Add">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                            <line x1="12" y1="5" x2="12" y2="19"/>
+                            <line x1="5" y1="12" x2="19" y2="12"/>
+                        </svg>
+                    </button>
+                    <button class="icon" aria-label="Voice">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="9" y="3" width="6" height="12" rx="3"/>
+                            <path d="M5 11a7 7 0 0 0 14 0"/>
+                            <line x1="12" y1="19" x2="12" y2="22"/>
+                        </svg>
+                    </button>
+                    <button class="icon send disabled" aria-label="Send" disabled>
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M3.4 20.4l17.45-7.48c.81-.35.81-1.49 0-1.84L3.4 3.6c-.66-.29-1.39.2-1.39.91L2 9.12c0 .5.37.93.87.99L17 12L2.87 13.88c-.5.07-.87.5-.87 1L2.01 19.5c0 .71.73 1.2 1.39.9z"/>
+                        </svg>
+                    </button>
+                </div>
+                <kbd class="exp-shortcut">⌘ K</kbd>
+            </div>
+        </div>
+
+        <!-- TAB 11: Right — identical to Experience but widget pinned bottom-right -->
+        <div class="tab-content ecom-tab ecom-tab-right" data-tab="11">
+            <iframe class="ecom-frame" src="https://www.vegnonveg.com/" title="VegNonVeg Home" loading="eager"></iframe>
+            <button class="host-switch" type="button" data-host="light" aria-label="Switch host">
+                <span class="dot"></span>
+                <span class="host-switch-label">Light host</span>
+                <span aria-hidden="true">⇄</span>
+            </button>
+            <div class="liquid-glass-wrapper search-bar-v0">
+                <div class="liquid-glass-effect"></div>
+                <div class="liquid-glass-tint"></div>
+                <div class="liquid-glass-shine"></div>
+
+                <div class="ai-sheet">
+                    <div class="ai-header">
+                        <div class="ai-logo" aria-label="AI">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 1.5l1.7 6.3 6.3 1.7-6.3 1.7-1.7 6.3-1.7-6.3-6.3-1.7 6.3-1.7z"/>
+                            </svg>
+                        </div>
+                        <div class="ai-header-actions">
+                            <button class="ai-header-btn ai-expand" aria-label="Toggle size">
+                                <svg class="ai-expand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="14 4 20 4 20 10"/>
+                                    <polyline points="10 20 4 20 4 14"/>
+                                    <line x1="14" y1="10" x2="20" y2="4"/>
+                                    <line x1="10" y1="14" x2="4" y2="20"/>
+                                </svg>
+                                <svg class="ai-collapse-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="14 4 14 10 20 10"/>
+                                    <polyline points="10 20 10 14 4 14"/>
+                                    <line x1="14" y1="10" x2="20" y2="4"/>
+                                    <line x1="10" y1="14" x2="4" y2="20"/>
+                                </svg>
+                            </button>
+                            <button class="ai-header-btn ai-close" aria-label="Close">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                                    <line x1="6" y1="6" x2="18" y2="18"/>
+                                    <line x1="18" y1="6" x2="6" y2="18"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="ai-chips">
+                        <button class="ai-chip">What can you do?</button>
+                        <button class="ai-chip">Explain a concept</button>
+                        <button class="ai-chip">Help me brainstorm</button>
+                    </div>
+                    <div class="ai-chat"></div>
+                </div>
+
+                <div class="search-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="7"/>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    </svg>
+                </div>
+                <span class="exp-hint">Ask anything</span>
+                <input class="placeholder" type="text" placeholder="Ask anything...">
+
+                <div class="right-icons">
+                    <button class="icon" aria-label="Add">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                            <line x1="12" y1="5" x2="12" y2="19"/>
+                            <line x1="5" y1="12" x2="19" y2="12"/>
+                        </svg>
+                    </button>
+                    <button class="icon" aria-label="Voice">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="9" y="3" width="6" height="12" rx="3"/>
+                            <path d="M5 11a7 7 0 0 0 14 0"/>
+                            <line x1="12" y1="19" x2="12" y2="22"/>
+                        </svg>
+                    </button>
+                    <button class="icon send disabled" aria-label="Send" disabled>
+                        <svg viewBox="0 0 24 24" fill="currentColor">
+                            <path d="M3.4 20.4l17.45-7.48c.81-.35.81-1.49 0-1.84L3.4 3.6c-.66-.29-1.39.2-1.39.91L2 9.12c0 .5.37.93.87.99L17 12L2.87 13.88c-.5.07-.87.5-.87 1L2.01 19.5c0 .71.73 1.2 1.39.9z"/>
+                        </svg>
+                    </button>
+                </div>
+                <kbd class="exp-shortcut">⌘ K</kbd>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const tabs = document.querySelectorAll('.tab');
+        const contents = document.querySelectorAll('.tab-content');
+        const backgrounds = document.querySelectorAll('.bg-layer');
+
+        // Sync body.light-backdrop based on the active bg-layer's
+        // .light-bg marker — drives the adaptive light/dark styling
+        // of the white-glass bar without hardcoding per-tab styles.
+        function syncBackdropClass() {
+            const active = document.querySelector('.bg-layer.active');
+            document.body.classList.toggle('light-backdrop',
+                !!active && active.classList.contains('light-bg'));
+        }
+        syncBackdropClass();
+
+        /* ============================================
+           DYNAMIC SURFACE COLOR
+           Sample the active bg (image or solid color), then
+           publish a tint + accent color on :root that the
+           bar and sheet pick up via CSS variables.
+           ============================================ */
+        const colorCache = new Map();
+
+        function parseRgb(str) {
+            const m = str && str.match(/rgba?\(([^)]+)\)/);
+            if (!m) return null;
+            const p = m[1].split(',').map(s => parseFloat(s.trim()));
+            return { r: p[0] | 0, g: p[1] | 0, b: p[2] | 0 };
+        }
+
+        function sampleImage(url) {
+            if (colorCache.has(url)) return Promise.resolve(colorCache.get(url));
+            return new Promise(resolve => {
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => {
+                    try {
+                        const w = 48, h = 48;
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w; canvas.height = h;
+                        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                        ctx.drawImage(img, 0, 0, w, h);
+                        const data = ctx.getImageData(0, 0, w, h).data;
+                        let r = 0, g = 0, b = 0, n = 0;
+                        for (let i = 0; i < data.length; i += 4) {
+                            r += data[i]; g += data[i + 1]; b += data[i + 2]; n++;
+                        }
+                        const color = { r: (r / n) | 0, g: (g / n) | 0, b: (b / n) | 0 };
+                        colorCache.set(url, color);
+                        resolve(color);
+                    } catch (_) {
+                        resolve(null); // CORS-blocked read
+                    }
+                };
+                img.onerror = () => resolve(null);
+                img.src = url;
+            });
+        }
+
+        async function getActiveBgColor() {
+            const layer = document.querySelector('.bg-layer.active');
+            if (!layer) return null;
+            const cs = getComputedStyle(layer);
+            const m = cs.backgroundImage.match(/url\(["']?([^"')]+)["']?\)/);
+            if (m) {
+                const sampled = await sampleImage(m[1]);
+                if (sampled) return sampled;
+            }
+            return parseRgb(cs.backgroundColor);
+        }
+
+        function rgbToHsl(r, g, b) {
+            r /= 255; g /= 255; b /= 255;
+            const max = Math.max(r, g, b), min = Math.min(r, g, b);
+            const l = (max + min) / 2;
+            let h = 0, s = 0;
+            if (max !== min) {
+                const d = max - min;
+                s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+                if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+                else if (max === g) h = (b - r) / d + 2;
+                else h = (r - g) / d + 4;
+                h /= 6;
+            }
+            return { h, s, l };
+        }
+
+        function hslToRgb(h, s, l) {
+            if (s === 0) {
+                const v = (l * 255) | 0;
+                return { r: v, g: v, b: v };
+            }
+            const hue2rgb = (p, q, t) => {
+                if (t < 0) t += 1;
+                if (t > 1) t -= 1;
+                if (t < 1 / 6) return p + (q - p) * 6 * t;
+                if (t < 1 / 2) return q;
+                if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+                return p;
+            };
+            const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+            const p = 2 * l - q;
+            return {
+                r: (hue2rgb(p, q, h + 1 / 3) * 255) | 0,
+                g: (hue2rgb(p, q, h) * 255) | 0,
+                b: (hue2rgb(p, q, h - 1 / 3) * 255) | 0,
+            };
+        }
+
+        async function applyDynamicSurface() {
+            const c = await getActiveBgColor();
+            if (!c) return;
+            const hsl = rgbToHsl(c.r, c.g, c.b);
+
+            // Tint: always near-white (Spotlight pill), just tinted
+            // with a low-saturation version of the bg hue. Lightness
+            // is fixed so dark bgs don't pull the bar dark.
+            const tintSat = Math.min(hsl.s, 0.18);
+            const tint = hslToRgb(hsl.h, tintSat, 0.94);
+
+            document.documentElement.style.setProperty(
+                '--surface-tint-rgb', `${tint.r}, ${tint.g}, ${tint.b}`);
+        }
+        applyDynamicSurface();
+
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                const target = tab.dataset.tab;
+
+                tabs.forEach(t => t.classList.remove('active'));
+                contents.forEach(c => c.classList.remove('active'));
+                backgrounds.forEach(b => b.classList.remove('active'));
+
+                tab.classList.add('active');
+                document.querySelector(`.tab-content[data-tab="${target}"]`).classList.add('active');
+                document.querySelector(`.bg-${target}`).classList.add('active');
+                syncBackdropClass();
+                applyDynamicSurface();
+            });
+        });
+
+        // Click anywhere on the capsule (search icon, padding) to focus the input
+        document.querySelectorAll('.liquid-glass-wrapper').forEach(wrapper => {
+            wrapper.addEventListener('click', (e) => {
+                if (e.target.closest('button')) return; // don't steal focus from action buttons
+                const input = wrapper.querySelector('input.placeholder');
+                if (input) input.focus();
+            });
+        });
+
+        // Send button: disabled when input is empty, active when there's content
+        document.querySelectorAll('input.placeholder').forEach(input => {
+            input.addEventListener('input', () => {
+                const sendBtn = input.closest('.liquid-glass-wrapper').querySelector('.icon.send');
+                if (!sendBtn) return;
+                const hasContent = input.value.trim().length > 0;
+                sendBtn.classList.toggle('disabled', !hasContent);
+                sendBtn.disabled = !hasContent;
+            });
+        });
+
+        // Canned demo responses — keyed loosely by question intent.
+        function getAIResponse(question) {
+            const q = question.toLowerCase();
+            if (q.includes('what can you do'))
+                return "I can answer questions, draft writing, explain ideas, and help you brainstorm. What would you like to try?";
+            if (q.includes('explain') || q.includes('concept'))
+                return "Sure — tell me which concept and I'll break it down step by step.";
+            if (q.includes('brainstorm'))
+                return "Happy to brainstorm. What topic or problem should we explore?";
+            return "Got it — here's a quick take on that. Want me to go deeper on any part?";
+        }
+
+        // Switch the sheet into chat mode, append the user message, then
+        // append an AI response shortly after. Sheet stays open via
+        // .has-chat once a chat has been started. In the Experience tab
+        // a three-dot typing indicator fills the gap before the reply.
+        function pushChat(wrapper, userText) {
+            const sheet = wrapper.querySelector('.ai-sheet');
+            const chat = sheet?.querySelector('.ai-chat');
+            if (!sheet || !chat) return;
+
+            sheet.classList.add('chatting');
+            wrapper.classList.add('has-chat');
+
+            const userMsg = document.createElement('div');
+            userMsg.className = 'ai-message user';
+            userMsg.textContent = userText;
+            chat.appendChild(userMsg);
+            chat.scrollTop = chat.scrollHeight;
+
+            const inExperience = wrapper.closest('.ecom-tab') !== null;
+            let loader = null;
+            if (inExperience) {
+                loader = document.createElement('div');
+                loader.className = 'ai-message ai ai-loader';
+                loader.innerHTML =
+                    '<span class="dot"></span><span class="dot"></span><span class="dot"></span>';
+                chat.appendChild(loader);
+                chat.scrollTop = chat.scrollHeight;
+            }
+
+            setTimeout(() => {
+                if (loader) loader.remove();
+                const aiMsg = document.createElement('div');
+                aiMsg.className = 'ai-message ai';
+                aiMsg.textContent = getAIResponse(userText);
+                chat.appendChild(aiMsg);
+                chat.scrollTop = chat.scrollHeight;
+            }, inExperience ? 1000 : 500);
+        }
+
+        function resetInput(wrapper) {
+            const input = wrapper.querySelector('input.placeholder');
+            const sendBtn = wrapper.querySelector('.icon.send');
+            if (input) input.value = '';
+            if (sendBtn) {
+                sendBtn.classList.add('disabled');
+                sendBtn.disabled = true;
+            }
+        }
+
+        // Chip click: push the chip's text into the chat.
+        // mousedown.preventDefault keeps the input focused.
+        document.querySelectorAll('.ai-chip').forEach(chip => {
+            chip.addEventListener('mousedown', (e) => e.preventDefault());
+            chip.addEventListener('click', () => {
+                const wrapper = chip.closest('.liquid-glass-wrapper');
+                pushChat(wrapper, chip.textContent);
+            });
+        });
+
+        // Send button: push the input value into the chat.
+        document.querySelectorAll('.icon.send').forEach(btn => {
+            btn.addEventListener('mousedown', (e) => e.preventDefault());
+            btn.addEventListener('click', () => {
+                const wrapper = btn.closest('.liquid-glass-wrapper');
+                const input = wrapper.querySelector('input.placeholder');
+                const text = input?.value.trim();
+                if (!text) return;
+                pushChat(wrapper, text);
+                resetInput(wrapper);
+            });
+        });
+
+        // Enter key inside the input = click send.
+        document.querySelectorAll('input.placeholder').forEach(input => {
+            input.addEventListener('keydown', (e) => {
+                if (e.key !== 'Enter') return;
+                e.preventDefault();
+                const wrapper = input.closest('.liquid-glass-wrapper');
+                const sendBtn = wrapper.querySelector('.icon.send');
+                if (sendBtn && !sendBtn.disabled) sendBtn.click();
+            });
+        });
+
+        // Close: clear the chat and return the sheet + wrapper to
+        // their initial (collapsed, non-chatting) state.
+        document.querySelectorAll('.ai-close').forEach(btn => {
+            btn.addEventListener('mousedown', (e) => e.preventDefault());
+            btn.addEventListener('click', () => {
+                const wrapper = btn.closest('.liquid-glass-wrapper');
+                const sheet = wrapper.querySelector('.ai-sheet');
+                const chat = sheet.querySelector('.ai-chat');
+                sheet.classList.remove('chatting', 'expanded');
+                wrapper.classList.remove('has-chat', 'expanded');
+                chat.innerHTML = '';
+                const input = wrapper.querySelector('input.placeholder');
+                if (input) input.blur();
+            });
+        });
+
+        // Expand: widen the bar + sheet together so they stay aligned.
+        document.querySelectorAll('.ai-expand').forEach(btn => {
+            btn.addEventListener('mousedown', (e) => e.preventDefault());
+            btn.addEventListener('click', () => {
+                const wrapper = btn.closest('.liquid-glass-wrapper');
+                const sheet = btn.closest('.ai-sheet');
+                wrapper.classList.toggle('expanded');
+                sheet.classList.toggle('expanded');
+            });
+        });
+
+        /* ============================================
+           ECOM TABS (Experience + Right) — shared setup
+           Each .tab-content.ecom-tab gets its own widget
+           wired up; host detection + switcher state is
+           shared so toggling in either tab updates both.
+           ============================================ */
+        (function () {
+            const HOSTS = {
+                light: { src: 'https://www.vegnonveg.com/',    bg: '#ffffff', label: 'Light host' },
+                dark:  { src: 'experiments/dark-host.html',    bg: '#07070a', label: 'Dark host'  }
+            };
+            let currentHost = 'light';
+
+            const wrapperState = new WeakMap();
+
+            function $allWrappers() {
+                return document.querySelectorAll('.tab-content.ecom-tab .liquid-glass-wrapper');
+            }
+            function $allIframes() {
+                return document.querySelectorAll('.tab-content.ecom-tab .ecom-frame');
+            }
+            function $allSwitchers() {
+                return document.querySelectorAll('.tab-content.ecom-tab .host-switch');
+            }
+            function $activeEcomTab() {
+                return document.querySelector('.tab-content.ecom-tab.active');
+            }
+            function $activeEcomWrapper() {
+                const t = $activeEcomTab();
+                return t ? t.querySelector('.liquid-glass-wrapper') : null;
+            }
+
+            // Shared host switcher — updates body bg + every ecom iframe at once,
+            // so both tabs stay in sync.
+            function applyHost(name) {
+                const h = HOSTS[name];
+                if (!h) return;
+                currentHost = name;
+                $allIframes().forEach(f => { if (f) f.src = h.src; });
+                document.body.style.background = h.bg;
+                $allSwitchers().forEach(b => {
+                    b.dataset.host = name;
+                    const lbl = b.querySelector('.host-switch-label');
+                    if (lbl) lbl.textContent = h.label;
+                });
+            }
+
+            // Shared focus catcher — pulls focus back from iframes so ⌘K
+            // still reaches the parent's keydown listener.
+            const focusCatcher = document.createElement('button');
+            focusCatcher.setAttribute('tabindex', '-1');
+            focusCatcher.setAttribute('aria-hidden', 'true');
+            focusCatcher.style.cssText =
+                'position:fixed;top:-100px;left:-100px;width:1px;height:1px;' +
+                'opacity:0;border:0;padding:0;background:transparent;pointer-events:none;';
+            document.body.appendChild(focusCatcher);
+
+            function reclaimFocus() {
+                const ae = document.activeElement;
+                if (ae && ae.tagName === 'IFRAME') {
+                    ae.blur();
+                    focusCatcher.focus({ preventScroll: true });
+                }
+            }
+
+            ['pointermove', 'pointerdown', 'pointerover'].forEach(evt => {
+                document.addEventListener(evt, () => {
+                    if (!$activeEcomTab()) return;
+                    reclaimFocus();
+                }, true);
+            });
+
+            // postMessage from hosts we control (dark-host.html) — relays
+            // ⌘K / Esc when the iframe owns focus.
+            window.addEventListener('message', (e) => {
+                if (!e.data || e.data.type !== 'widget-shortcut') return;
+                const wrapper = $activeEcomWrapper();
+                if (!wrapper) return;
+                const state = wrapperState.get(wrapper);
+                if (!state) return;
+                if (e.data.action === 'open')  state.activateExp();
+                if (e.data.action === 'close') state.deactivateExp();
+            });
+
+            // Luminance detection — runs for ALL ecom wrappers so both tabs
+            // pick up the same dark/light mode based on host bg.
+            function luminanceFromRgb(r, g, b) {
+                const lin = (c) => {
+                    c /= 255;
+                    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+                };
+                return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+            }
+
+            function detectHostTheme() {
+                let el = document.body;
+                let bg = '';
+                while (el && !bg) {
+                    const c = getComputedStyle(el).backgroundColor;
+                    if (c && c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent') bg = c;
+                    el = el.parentElement;
+                }
+                if (!bg) bg = 'rgb(255, 255, 255)';
+                const m = bg.match(/rgba?\(([^)]+)\)/);
+                if (!m) return;
+                const [r, g, b] = m[1].split(',').map(s => parseFloat(s.trim()));
+                const L = luminanceFromRgb(r, g, b);
+                $allWrappers().forEach(w => w.classList.toggle('widget-dark', L < 0.45));
+            }
+
+            new MutationObserver(detectHostTheme)
+                .observe(document.body, { attributes: true, attributeFilter: ['style'] });
+
+            // Shared keydown — routes ⌘K / Esc to whichever ecom tab is active.
+            document.addEventListener('keydown', (e) => {
+                const wrapper = $activeEcomWrapper();
+                if (!wrapper) return;
+                const state = wrapperState.get(wrapper);
+                if (!state) return;
+                if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+                    e.preventDefault();
+                    state.activateExp();
+                } else if (e.key === 'Escape') {
+                    state.deactivateExp();
+                }
+            });
+
+            // Click-outside collapses the active widget. One handler scans
+            // all ecom wrappers — each owns its own deactivate.
+            document.addEventListener('mousedown', (e) => {
+                $allWrappers().forEach(w => {
+                    if (!w.classList.contains('exp-active')) return;
+                    if (w.contains(e.target)) return;
+                    const state = wrapperState.get(w);
+                    if (state) state.deactivateExp();
+                });
+            });
+
+            // Iframe captured focus → collapse the active widget.
+            window.addEventListener('blur', () => {
+                setTimeout(() => {
+                    const ae = document.activeElement;
+                    if (!ae || ae.tagName !== 'IFRAME') return;
+                    $allWrappers().forEach(w => {
+                        if (!w.classList.contains('exp-active')) return;
+                        const state = wrapperState.get(w);
+                        if (state) state.deactivateExp();
+                    });
+                }, 0);
+            });
+
+            // Tab switch: instant-reset any widget that was in a tab we're
+            // leaving; sync body bg based on whether the new tab is ecom.
+            tabs.forEach(t => {
+                t.addEventListener('click', () => {
+                    const target = t.dataset.tab;
+                    $allWrappers().forEach(w => {
+                        const tab = w.closest('.tab-content');
+                        if (tab && tab.dataset.tab !== target) {
+                            const state = wrapperState.get(w);
+                            if (state) state.deactivateExp(true);
+                        }
+                    });
+                    const newTab = document.querySelector(`.tab-content[data-tab="${target}"]`);
+                    if (newTab && newTab.classList.contains('ecom-tab')) {
+                        document.body.style.background = HOSTS[currentHost].bg;
+                    } else {
+                        document.body.style.background = '';
+                    }
+                });
+            });
+
+            // Per-tab wiring: activate/deactivate closures captured per wrapper.
+            function initTabWidget(tabEl) {
+                const expWrapper = tabEl.querySelector('.liquid-glass-wrapper');
+                if (!expWrapper) return;
+                const expInput = expWrapper.querySelector('input.placeholder');
+                const switchBtn = tabEl.querySelector('.host-switch');
+                let closeTimer = null;
+
+                function activateExp() {
+                    if (!expWrapper.classList.contains('exp-active')) {
+                        expWrapper.classList.add('exp-active');
+                    }
+                    setTimeout(() => {
+                        if (expInput) { expInput.focus(); expInput.select(); }
+                    }, 60);
+                }
+
+                function deactivateExp(instant) {
+                    if (!expWrapper.classList.contains('exp-active')) return;
+                    const sheet = expWrapper.querySelector('.ai-sheet');
+                    const chat = sheet && sheet.querySelector('.ai-chat');
+                    const sendBtn = expWrapper.querySelector('.icon.send');
+
+                    if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
+
+                    const finish = () => {
+                        expWrapper.classList.remove('exp-active', 'expanded', 'has-chat');
+                        if (sheet) sheet.classList.remove('chatting', 'expanded');
+                        if (chat) chat.innerHTML = '';
+                        if (expInput) expInput.value = '';
+                        if (sendBtn) { sendBtn.classList.add('disabled'); sendBtn.disabled = true; }
+                        closeTimer = null;
+                    };
+
+                    if (instant) {
+                        if (expInput) expInput.blur();
+                        finish();
+                        return;
+                    }
+
+                    if (expInput) expInput.blur();
+                    expWrapper.classList.remove('has-chat');
+                    closeTimer = setTimeout(finish, 300);
+                }
+
+                wrapperState.set(expWrapper, { activateExp, deactivateExp });
+
+                expWrapper.addEventListener('click', (e) => {
+                    if (e.target.closest('button')) return;
+                    activateExp();
+                });
+
+                const closeBtn = expWrapper.querySelector('.ai-close');
+                if (closeBtn) {
+                    closeBtn.addEventListener('click', (e) => {
+                        e.stopImmediatePropagation();
+                        deactivateExp();
+                    }, true);
+                }
+
+                if (switchBtn) {
+                    switchBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        applyHost(currentHost === 'light' ? 'dark' : 'light');
+                    });
+                }
+            }
+
+            document.querySelectorAll('.tab-content.ecom-tab').forEach(initTabWidget);
+
+            // If an ecom tab is the initial active tab, set up its host bg.
+            if ($activeEcomTab()) {
+                document.body.style.background = HOSTS[currentHost].bg;
+            }
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,680 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VEGNONVEG — Night</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        :root {
+            --bg: #07070a;
+            --bg-2: #0d0d12;
+            --surface: rgba(255, 255, 255, 0.04);
+            --surface-2: rgba(255, 255, 255, 0.06);
+            --text: rgba(255, 255, 255, 0.92);
+            --muted: rgba(255, 255, 255, 0.55);
+            --dim: rgba(255, 255, 255, 0.35);
+            --line: rgba(255, 255, 255, 0.08);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Utility strip */
+        .utility {
+            display: flex;
+            justify-content: center;
+            padding: 8px 16px;
+            background: #000;
+            color: var(--muted);
+            font-size: 0.72rem;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+        }
+
+        /* Main nav — sticky, dense, vegnonveg-style anatomy */
+        .nav {
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background: rgba(7, 7, 10, 0.92);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border-bottom: 0.5px solid var(--line);
+        }
+        .nav-top {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            padding: 14px 28px;
+        }
+        .nav-left {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            color: var(--text);
+        }
+        .menu-btn {
+            display: inline-flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 4px;
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            background: none;
+            border: none;
+            padding: 0;
+        }
+        .menu-btn span {
+            display: block;
+            width: 100%;
+            height: 1.5px;
+            background: var(--text);
+            border-radius: 1px;
+        }
+        .nav-brand {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .nav-brand .swatch {
+            width: 24px;
+            height: 24px;
+            border-radius: 3px;
+            display: grid;
+            place-items: center;
+        }
+        .nav-brand .swatch.veg {
+            border: 1.5px solid #22c55e;
+        }
+        .nav-brand .swatch.veg::after {
+            content: '';
+            width: 10px; height: 10px;
+            background: #22c55e;
+            border-radius: 50%;
+        }
+        .nav-brand .swatch.nonveg {
+            border: 1.5px solid #ef4444;
+        }
+        .nav-brand .swatch.nonveg::after {
+            content: '';
+            width: 10px; height: 10px;
+            background: #ef4444;
+            border-radius: 50%;
+        }
+        .nav-right {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 18px;
+            color: var(--text);
+        }
+        .nav-right svg {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            opacity: 0.85;
+            transition: opacity 0.2s;
+        }
+        .nav-right svg:hover { opacity: 1; }
+
+        .nav-cats {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            padding: 12px 28px;
+            border-top: 0.5px solid var(--line);
+            font-size: 0.78rem;
+            font-weight: 500;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            color: var(--text);
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+        .nav-cats span {
+            cursor: pointer;
+            opacity: 0.78;
+            transition: opacity 0.2s;
+        }
+        .nav-cats span:hover { opacity: 1; }
+        .nav-cats span.--hot {
+            color: #ef4444;
+            opacity: 1;
+            font-weight: 600;
+        }
+
+        /* Hero */
+        .hero {
+            position: relative;
+            height: 78vh;
+            min-height: 540px;
+            overflow: hidden;
+            background:
+                radial-gradient(circle at 70% 30%, rgba(120, 80, 180, 0.25) 0%, transparent 55%),
+                radial-gradient(circle at 30% 75%, rgba(60, 110, 180, 0.22) 0%, transparent 60%),
+                linear-gradient(180deg, #0c0c14 0%, #07070a 100%);
+        }
+        .hero-bg {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0.95;
+            filter: saturate(1.15) contrast(1.05);
+            z-index: 0;
+        }
+        /* Layered overlay: lighter than before so the bright image shows
+           through. Left-side darken keeps copy legible; bottom fade only
+           where the page transitions into the dark sections below. */
+        .hero::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background:
+                linear-gradient(90deg, rgba(7, 7, 10, 0.55) 0%, rgba(7, 7, 10, 0.10) 45%, transparent 70%),
+                linear-gradient(180deg, transparent 55%, rgba(7, 7, 10, 0.90) 100%);
+            pointer-events: none;
+            z-index: 1;
+        }
+        .hero-copy {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            padding: 0 6vw 8vh;
+            z-index: 2;
+        }
+        .hero-eyebrow {
+            font-size: 0.74rem;
+            letter-spacing: 3px;
+            color: var(--muted);
+            text-transform: uppercase;
+            margin-bottom: 14px;
+        }
+        .hero-title {
+            font-size: 6rem;
+            font-weight: 800;
+            line-height: 0.92;
+            letter-spacing: -3px;
+            text-transform: uppercase;
+            color: #f8f8f8;
+            margin-bottom: 18px;
+        }
+        .hero-title em {
+            font-style: normal;
+            background: linear-gradient(90deg, #ff6b8a, #ffb87a, #ffd96b);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .hero-sub {
+            font-size: 0.95rem;
+            color: var(--muted);
+            max-width: 420px;
+            line-height: 1.45;
+            margin-bottom: 24px;
+        }
+        .cta {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 13px 26px;
+            border-radius: 999px;
+            border: 1px solid rgba(255, 255, 255, 0.45);
+            background: transparent;
+            color: var(--text);
+            font-family: inherit;
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: background 0.2s, color 0.2s;
+        }
+        .cta:hover {
+            background: var(--text);
+            color: var(--bg);
+        }
+
+        /* Section */
+        .section {
+            padding: 64px 28px;
+        }
+        .section-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            margin-bottom: 24px;
+        }
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .section-link {
+            font-size: 0.74rem;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: var(--muted);
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        .section-link:hover { color: var(--text); }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+        }
+        .card {
+            background: var(--surface);
+            border-radius: 12px;
+            overflow: hidden;
+            border: 0.5px solid var(--line);
+            transition: transform 0.3s, border-color 0.3s;
+            cursor: pointer;
+        }
+        .card:hover {
+            transform: translateY(-4px);
+            border-color: rgba(255, 255, 255, 0.18);
+        }
+        .card-image {
+            aspect-ratio: 1 / 1.05;
+            position: relative;
+            overflow: hidden;
+        }
+        .card-image img {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            z-index: 1;
+        }
+        /* Subtle dark gradient over the photo to maintain the night mood */
+        .card-image::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg,
+                rgba(0, 0, 0, 0) 50%,
+                rgba(7, 7, 10, 0.5) 100%);
+            pointer-events: none;
+            z-index: 2;
+        }
+        .card-image .ph {
+            position: absolute;
+            inset: 0;
+            display: grid;
+            place-items: center;
+            color: rgba(255, 255, 255, 0.10);
+            font-size: 0.7rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+        .card-image.--a { background: linear-gradient(135deg, rgba(140, 80, 200, 0.30), rgba(40, 20, 70, 0.10)); }
+        .card-image.--b { background: linear-gradient(135deg, rgba(200, 80, 130, 0.30), rgba(70, 25, 40, 0.10)); }
+        .card-image.--c { background: linear-gradient(135deg, rgba(80, 130, 200, 0.30), rgba(20, 35, 70, 0.10)); }
+        .card-image.--d { background: linear-gradient(135deg, rgba(140, 200, 110, 0.25), rgba(40, 70, 30, 0.10)); }
+        .card-image.--e { background: linear-gradient(135deg, rgba(220, 150, 80, 0.30), rgba(80, 40, 20, 0.10)); }
+        .card-image.--f { background: linear-gradient(135deg, rgba(110, 180, 200, 0.28), rgba(30, 60, 80, 0.10)); }
+        .card-image.--g { background: linear-gradient(135deg, rgba(180, 160, 120, 0.22), rgba(70, 60, 40, 0.08)); }
+        .card-image.--h { background: linear-gradient(135deg, rgba(160, 100, 140, 0.28), rgba(60, 30, 50, 0.08)); }
+        .card-body {
+            padding: 14px 16px 18px;
+        }
+        .card-brand {
+            font-size: 0.7rem;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 4px;
+        }
+        .card-name {
+            font-size: 0.92rem;
+            font-weight: 500;
+            margin-bottom: 8px;
+            color: var(--text);
+        }
+        .card-price {
+            font-size: 0.88rem;
+            font-weight: 700;
+        }
+        .card-old {
+            color: var(--dim);
+            text-decoration: line-through;
+            font-weight: 500;
+            margin-left: 6px;
+            font-size: 0.78rem;
+        }
+
+        /* Editorial banner */
+        .editorial {
+            margin: 24px 28px;
+            border-radius: 18px;
+            padding: 64px 48px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 40px;
+            background:
+                radial-gradient(circle at 80% 20%, rgba(180, 90, 130, 0.18) 0%, transparent 55%),
+                linear-gradient(135deg, #14101a 0%, #0c0c14 100%);
+            border: 0.5px solid var(--line);
+        }
+        .editorial h3 {
+            font-size: 2.4rem;
+            font-weight: 800;
+            letter-spacing: -1.5px;
+            text-transform: uppercase;
+            line-height: 1;
+            margin-bottom: 12px;
+        }
+        .editorial p {
+            color: var(--muted);
+            max-width: 480px;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        /* Brand strip */
+        .brand-strip {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 36px;
+            padding: 48px 28px;
+            border-top: 0.5px solid var(--line);
+            border-bottom: 0.5px solid var(--line);
+            color: var(--muted);
+        }
+        .brand-strip span {
+            font-size: 1.2rem;
+            font-weight: 700;
+            letter-spacing: 3px;
+            opacity: 0.65;
+            transition: opacity 0.2s;
+            cursor: pointer;
+        }
+        .brand-strip span:hover { opacity: 1; }
+
+        /* Footer */
+        .footer {
+            padding: 60px 28px 32px;
+            background: #04040608;
+            color: var(--muted);
+            font-size: 0.85rem;
+        }
+        .footer-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 36px;
+            padding-bottom: 32px;
+            border-bottom: 0.5px solid var(--line);
+            margin-bottom: 24px;
+        }
+        .footer-col h4 {
+            font-size: 0.78rem;
+            font-weight: 700;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            color: var(--text);
+            margin-bottom: 14px;
+        }
+        .footer-col li {
+            list-style: none;
+            margin-bottom: 8px;
+            font-size: 0.86rem;
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        .footer-col li:hover { color: var(--text); }
+        .footer-bar {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 12px;
+            font-size: 0.8rem;
+            color: var(--dim);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="utility">Free shipping over ₹2,499 · Easy 7-day returns</div>
+
+    <nav class="nav">
+        <div class="nav-top">
+            <div class="nav-left">
+                <button class="menu-btn" aria-label="Menu"><span></span><span></span><span></span></button>
+            </div>
+            <div class="nav-brand">
+                <div class="swatch veg" aria-label="Veg"></div>
+                <div class="swatch nonveg" aria-label="Non-veg"></div>
+            </div>
+            <div class="nav-right">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15 8.5 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 9 8.5 12 2"/></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+            </div>
+        </div>
+        <div class="nav-cats">
+            <span class="--hot">NEW IN</span>
+            <span>APPAREL</span>
+            <span>FOOTWEAR</span>
+            <span>RUNNING</span>
+            <span>SLIDES</span>
+            <span>VEGNONVEG</span>
+            <span>MEN</span>
+            <span>WOMEN</span>
+            <span>LIFESTYLE</span>
+            <span>BRANDS</span>
+            <span>MARKDOWNS</span>
+        </div>
+    </nav>
+
+    <section class="hero">
+        <img class="hero-bg" src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1920&q=80" alt="">
+        <div class="hero-copy">
+            <div class="hero-eyebrow">Drop · Night Edit</div>
+            <h1 class="hero-title">Fresh<br><em>Produce.</em></h1>
+            <p class="hero-sub">After-hours arrivals from the brands that matter. Sneakers, slides, and gear, restocked for the cooler nights.</p>
+            <button class="cta">Shop now →</button>
+        </div>
+    </section>
+
+    <section class="section">
+        <div class="section-head">
+            <h2 class="section-title">New This Week</h2>
+            <span class="section-link">View all</span>
+        </div>
+        <div class="grid">
+            <div class="card">
+                <div class="card-image --a">
+                    <img src="https://picsum.photos/seed/samba-og/640/680" alt="Samba OG">
+                    <span class="ph">SAMBA OG</span>
+                </div>
+                <div class="card-body">
+                    <div class="card-brand">Adidas Originals</div>
+                    <div class="card-name">Samba OG · Cloud White</div>
+                    <div class="card-price">₹ 11,999</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-image --b">
+                    <img src="https://picsum.photos/seed/jordan-4-bred/640/680" alt="Jordan 4 Retro">
+                    <span class="ph">JORDAN 4</span>
+                </div>
+                <div class="card-body">
+                    <div class="card-brand">Air Jordan</div>
+                    <div class="card-name">Jordan 4 Retro · Bred</div>
+                    <div class="card-price">₹ 19,499</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-image --c">
+                    <img src="https://picsum.photos/seed/dunk-low-panda/640/680" alt="Dunk Low">
+                    <span class="ph">DUNK LOW</span>
+                </div>
+                <div class="card-body">
+                    <div class="card-brand">Nike</div>
+                    <div class="card-name">Dunk Low · Panda</div>
+                    <div class="card-price">₹ 9,795</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-image --d">
+                    <img src="https://picsum.photos/seed/campus-00s-olive/640/680" alt="Campus 00s">
+                    <span class="ph">CAMPUS 00s</span>
+                </div>
+                <div class="card-body">
+                    <div class="card-brand">Adidas Originals</div>
+                    <div class="card-name">Campus 00s · Olive</div>
+                    <div class="card-price">₹ 8,999</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section class="editorial">
+        <div>
+            <h3>Track Edit</h3>
+            <p>Running gear built for the dark — high-vis trims, lightweight shells, carbon plates. The night belongs to those who keep moving.</p>
+        </div>
+        <button class="cta">Explore</button>
+    </section>
+
+    <section class="section">
+        <div class="section-head">
+            <h2 class="section-title">Trending Now</h2>
+            <span class="section-link">Shop the edit</span>
+        </div>
+        <div class="grid">
+            <div class="card">
+                <div class="card-image --e">
+                    <img src="https://picsum.photos/seed/yeezy-slide-onyx/640/680" alt="Yeezy Slide">
+                    <span class="ph">YEEZY SLIDE</span>
+                </div>
+                <div class="card-body">
+                    <div class="card-brand">Adidas Yeezy</div>
+                    <div class="card-name">Yeezy Slide · Onyx</div>
+                    <div class="card-price">₹ 7,499 <span class="card-old">₹ 9,999</span></div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-image --f">
+                    <img src="https://picsum.photos/seed/airmax-90-black/640/680" alt="Air Max 90">
+                    <span class="ph">AIR MAX 90</span>
+                </div>
+                <div class="card-body">
+                    <div class="card-brand">Nike</div>
+                    <div class="card-name">Air Max 90 · Triple Black</div>
+                    <div class="card-price">₹ 12,495</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-image --g">
+                    <img src="https://picsum.photos/seed/gazelle-pink/640/680" alt="Gazelle">
+                    <span class="ph">GAZELLE</span>
+                </div>
+                <div class="card-body">
+                    <div class="card-brand">Adidas Originals</div>
+                    <div class="card-name">Gazelle · Bold Pink</div>
+                    <div class="card-price">₹ 9,499</div>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-image --h">
+                    <img src="https://picsum.photos/seed/nb-9060-sea-salt/640/680" alt="New Balance 9060">
+                    <span class="ph">NEW BALANCE</span>
+                </div>
+                <div class="card-body">
+                    <div class="card-brand">New Balance</div>
+                    <div class="card-name">9060 · Sea Salt</div>
+                    <div class="card-price">₹ 17,999</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <div class="brand-strip">
+        <span>NIKE</span>
+        <span>ADIDAS</span>
+        <span>JORDAN</span>
+        <span>NEW BALANCE</span>
+        <span>ASICS</span>
+        <span>PUMA</span>
+        <span>YEEZY</span>
+        <span>VANS</span>
+    </div>
+
+    <footer class="footer">
+        <div class="footer-grid">
+            <div class="footer-col">
+                <h4>Shop</h4>
+                <li>New In</li>
+                <li>Apparel</li>
+                <li>Footwear</li>
+                <li>Slides</li>
+                <li>Markdowns</li>
+            </div>
+            <div class="footer-col">
+                <h4>Help</h4>
+                <li>Order Tracking</li>
+                <li>Returns &amp; Refunds</li>
+                <li>Sizing Guide</li>
+                <li>Contact Us</li>
+            </div>
+            <div class="footer-col">
+                <h4>VEGNONVEG</h4>
+                <li>About</li>
+                <li>Stores</li>
+                <li>Press</li>
+                <li>Careers</li>
+            </div>
+            <div class="footer-col">
+                <h4>Subscribe</h4>
+                <li>Get drops before they're gone.</li>
+            </div>
+        </div>
+        <div class="footer-bar">
+            <span>© VEGNONVEG · 2025</span>
+            <span>India · Made in Mumbai · Shipped Nationwide</span>
+        </div>
+    </footer>
+
+    <script>
+        // Same-document keystroke relay: when the parent widget's host
+        // is this file (inside an iframe), the parent can't see ⌘K because
+        // the iframe owns the key events. Forward them as postMessage so
+        // the parent's shortcut handler still fires.
+        document.addEventListener('keydown', (e) => {
+            if ((e.metaKey || e.ctrlKey) && e.key && e.key.toLowerCase() === 'k') {
+                e.preventDefault();
+                if (window.parent && window.parent !== window) {
+                    window.parent.postMessage({ type: 'widget-shortcut', action: 'open' }, '*');
+                }
+            } else if (e.key === 'Escape') {
+                if (window.parent && window.parent !== window) {
+                    window.parent.postMessage({ type: 'widget-shortcut', action: 'close' }, '*');
+                }
+            }
+        });
+    </script>
+</body>
+</html>
