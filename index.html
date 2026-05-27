@@ -629,7 +629,173 @@
             transform: none;
         }
         .tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper:not(.exp-active):hover {
-            transform: translateY(-2px) scale(1.02);
+            transform: translateY(-2px) scale(1.04);
+        }
+
+        /* Right tab — wrapper is ALWAYS a 56×56 circle (no expansion on
+           activate). Clicking it opens the chat sheet, which holds its
+           own input row at the bottom. */
+        .tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper,
+        .tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper.exp-active {
+            width: 56px;
+            height: 56px;
+            border-radius: 28px;
+            padding: 0;
+            justify-content: center;
+            gap: 0;
+            cursor: pointer;
+        }
+
+        /* Right-tab chat sheet — fixed width, right-aligned to the
+           circle so it doesn't have to track the wrapper's width.
+           Fixed height (460px) in BOTH states so the panel doesn't
+           jump size when you send a message. */
+        .tab-content.ecom-tab.ecom-tab-right .ai-sheet {
+            left: auto;
+            right: 0;
+            width: 380px;
+            height: 460px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 14px;
+            bottom: calc(100% + 14px);
+        }
+        /* Chips push themselves to the bottom (just above the input row)
+           instead of clinging to the top of the sheet. */
+        .tab-content.ecom-tab.ecom-tab-right .ai-sheet:not(.chatting) .ai-chips {
+            margin-top: auto;
+        }
+        /* Right tab: header (logo + expand + close + separator) is
+           always visible — the sheet IS the chat panel here, so the
+           user always has a place to close/expand from. */
+        .tab-content.ecom-tab.ecom-tab-right .ai-header {
+            display: flex;
+        }
+        /* Expand toggle — grow the sheet panel itself (wrapper is locked
+           at 56×56 in this tab, so the only thing that expands is the
+           sheet). Higher specificity than the right-tab base sheet rule
+           so the fixed-460 height is overridden. Works whether or not
+           the user has started chatting. */
+        .tab-content.ecom-tab.ecom-tab-right .ai-sheet.expanded {
+            width: min(96vw, 480px);
+            height: min(82vh, 660px);
+        }
+        /* Override the "transparent floating chips" rule for right tab —
+           we always want the sheet container visible because it now also
+           holds the input row at the bottom. */
+        .tab-content.ecom-tab.ecom-tab-right .ai-sheet:not(.chatting) {
+            background: rgba(248, 248, 248, 0.80);
+            backdrop-filter: blur(28px) saturate(180%);
+            -webkit-backdrop-filter: blur(28px) saturate(180%);
+            box-shadow:
+                inset 0 1.5px 0 rgba(255, 255, 255, 1),
+                inset 0 0 0 0.5px rgba(255, 255, 255, 0.55),
+                0 16px 44px rgba(0, 0, 0, 0.18),
+                0 4px 12px rgba(0, 0, 0, 0.08);
+            padding: 14px;
+        }
+        /* Dark mode equivalent */
+        .tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper.widget-dark .ai-sheet:not(.chatting) {
+            background: rgba(48, 50, 60, 0.58);
+            backdrop-filter: blur(40px) saturate(200%);
+            -webkit-backdrop-filter: blur(40px) saturate(200%);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.28),
+                0 16px 44px rgba(0, 0, 0, 0.45),
+                0 4px 12px rgba(0, 0, 0, 0.25);
+            padding: 14px;
+        }
+        /* Chips — secondary to the input bar. Semi-transparent white
+           with a hairline dark stroke, no drop shadow, so they read as
+           soft suggestions rather than solid bold pills. */
+        .tab-content.ecom-tab.ecom-tab-right .ai-chip {
+            background: rgba(255, 255, 255, 0.55);
+            backdrop-filter: blur(10px) saturate(160%);
+            -webkit-backdrop-filter: blur(10px) saturate(160%);
+            box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+            color: rgba(0, 0, 0, 0.78);
+        }
+        .tab-content.ecom-tab.ecom-tab-right .ai-chip:hover {
+            background: rgba(255, 255, 255, 0.78);
+            box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.12);
+        }
+        /* Dark mode equivalent — subtle white fill on dark sheet */
+        .tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper.widget-dark .ai-chip {
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.14);
+            color: rgba(255, 255, 255, 0.85);
+        }
+        .tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper.widget-dark .ai-chip:hover {
+            background: rgba(255, 255, 255, 0.14);
+            box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.22);
+        }
+        /* Chat list takes available height when chatting */
+        .tab-content.ecom-tab.ecom-tab-right .ai-sheet.chatting .ai-chat {
+            flex: 1;
+            max-height: none;
+        }
+        /* The new input row at the bottom of the sheet. 1px white stroke
+           at 64% for a soft lit edge. Background frost bumped a touch
+           so it reads as a distinct frosted pill on the sheet. */
+        /* Input row: solid white pill with a clearly-visible dark hairline
+           stroke + soft drop shadow so it reads as a defined object on
+           the white sheet behind. (A white-only stroke disappeared into
+           the sheet — the dark edge is what gives it shape.) */
+        .tab-content.ecom-tab.ecom-tab-right .sheet-input-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 8px 8px 12px;
+            border-radius: 18px;
+            background: #ffffff;
+            box-shadow:
+                inset 0 0 0 1px rgba(0, 0, 0, 0.10),
+                inset 0 1px 0 rgba(255, 255, 255, 0.9),
+                0 2px 8px rgba(0, 0, 0, 0.06),
+                0 1px 2px rgba(0, 0, 0, 0.04);
+        }
+        /* Dark mode: solid darker-pill that's clearly distinct from the
+           dark sheet, with a visible light hairline stroke + lit top
+           edge + deeper drop shadow — same idea as the light recipe,
+           inverted. */
+        .tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper.widget-dark .sheet-input-row {
+            background: rgba(60, 62, 72, 0.92);
+            backdrop-filter: blur(18px) saturate(180%);
+            -webkit-backdrop-filter: blur(18px) saturate(180%);
+            box-shadow:
+                inset 0 0 0 1px rgba(255, 255, 255, 0.22),
+                inset 0 1px 0 rgba(255, 255, 255, 0.20),
+                0 2px 8px rgba(0, 0, 0, 0.50),
+                0 1px 2px rgba(0, 0, 0, 0.35);
+        }
+        .tab-content.ecom-tab.ecom-tab-right .sheet-input-row .placeholder {
+            font-size: 0.95rem;
+        }
+        .tab-content.ecom-tab.ecom-tab-right .sheet-input-row .right-icons {
+            gap: 8px;
+        }
+        .tab-content.ecom-tab.ecom-tab-right .sheet-input-row .icon.send {
+            width: 32px;
+            height: 32px;
+        }
+        .tab-content.ecom-tab.ecom-tab-right .sheet-input-row .icon.send svg {
+            width: 14px;
+            height: 14px;
+        }
+        /* In right tab, the input lives in the sheet — show it ONLY when
+           the sheet itself is visible (i.e. .exp-active on wrapper),
+           overriding the global "input hidden when not exp-active" rule. */
+        .tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper:not(.exp-active) .placeholder,
+        .tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper:not(.exp-active) .right-icons {
+            display: none;
+        }
+        .tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper.exp-active .placeholder {
+            display: block;
+            flex: 1;
+        }
+        .tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper.exp-active .right-icons {
+            display: flex;
         }
 
         /* IMPORTANT: stroke first (first shadow in list paints on top).
@@ -810,13 +976,15 @@
             height: 460px;
         }
 
-        /* AI bubble: solid fill (not translucent) in light mode so the
-           text stays readable regardless of what's behind the sheet.
-           Hairline white stroke defines its edge against any backdrop.
-           Dark mode keeps its own override below. */
+        /* AI bubble: solid light grey in light mode with a hairline
+           light-grey border to define the edge. Clear contrast vs the
+           dark "sent" bubble (#2c2c2e). */
         .ecom-tab .ai-message.ai {
-            background: #ececef;
-            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.95);
+            background: #d4d4d8;
+            color: rgba(0, 0, 0, 0.85);
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+            box-shadow: 0 0 0 1px rgba(180, 185, 195, 0.55);
         }
 
         /* Expanded mode (toggled by the diagonal-arrows button) — bigger
@@ -1279,7 +1447,8 @@
             </div>
         </div>
 
-        <!-- TAB 11: Right — identical to Experience but widget pinned bottom-right -->
+        <!-- TAB 11: Right — circle button that opens a self-contained chat sheet
+             (input lives INSIDE the sheet instead of on the bar). -->
         <div class="tab-content ecom-tab ecom-tab-right" data-tab="11">
             <iframe class="ecom-frame" src="https://www.vegnonveg.com/" title="VegNonVeg Home" loading="eager"></iframe>
             <button class="host-switch" type="button" data-host="light" aria-label="Switch host">
@@ -1291,6 +1460,14 @@
                 <div class="liquid-glass-effect"></div>
                 <div class="liquid-glass-tint"></div>
                 <div class="liquid-glass-shine"></div>
+
+                <!-- Search icon shown inside the resting circle -->
+                <div class="search-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="7"/>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    </svg>
+                </div>
 
                 <div class="ai-sheet">
                     <div class="ai-header">
@@ -1328,38 +1505,41 @@
                         <button class="ai-chip">Help me brainstorm</button>
                     </div>
                     <div class="ai-chat"></div>
-                </div>
 
-                <div class="search-icon">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <circle cx="11" cy="11" r="7"/>
-                        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
-                    </svg>
+                    <!-- Input row lives INSIDE the sheet for this tab.
+                         JS continues to query input.placeholder + .icon.send
+                         via wrapper.querySelector — those still resolve here
+                         because they're descendants of the wrapper. -->
+                    <div class="sheet-input-row">
+                        <div class="search-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="11" cy="11" r="7"/>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                            </svg>
+                        </div>
+                        <input class="placeholder" type="text" placeholder="Ask anything...">
+                        <div class="right-icons">
+                            <button class="icon" aria-label="Add">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                                    <line x1="12" y1="5" x2="12" y2="19"/>
+                                    <line x1="5" y1="12" x2="19" y2="12"/>
+                                </svg>
+                            </button>
+                            <button class="icon" aria-label="Voice">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="9" y="3" width="6" height="12" rx="3"/>
+                                    <path d="M5 11a7 7 0 0 0 14 0"/>
+                                    <line x1="12" y1="19" x2="12" y2="22"/>
+                                </svg>
+                            </button>
+                            <button class="icon send disabled" aria-label="Send" disabled>
+                                <svg viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M3.4 20.4l17.45-7.48c.81-.35.81-1.49 0-1.84L3.4 3.6c-.66-.29-1.39.2-1.39.91L2 9.12c0 .5.37.93.87.99L17 12L2.87 13.88c-.5.07-.87.5-.87 1L2.01 19.5c0 .71.73 1.2 1.39.9z"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
                 </div>
-                <span class="exp-hint">Ask anything</span>
-                <input class="placeholder" type="text" placeholder="Ask anything...">
-
-                <div class="right-icons">
-                    <button class="icon" aria-label="Add">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-                            <line x1="12" y1="5" x2="12" y2="19"/>
-                            <line x1="5" y1="12" x2="19" y2="12"/>
-                        </svg>
-                    </button>
-                    <button class="icon" aria-label="Voice">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                            <rect x="9" y="3" width="6" height="12" rx="3"/>
-                            <path d="M5 11a7 7 0 0 0 14 0"/>
-                            <line x1="12" y1="19" x2="12" y2="22"/>
-                        </svg>
-                    </button>
-                    <button class="icon send disabled" aria-label="Send" disabled>
-                        <svg viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M3.4 20.4l17.45-7.48c.81-.35.81-1.49 0-1.84L3.4 3.6c-.66-.29-1.39.2-1.39.91L2 9.12c0 .5.37.93.87.99L17 12L2.87 13.88c-.5.07-.87.5-.87 1L2.01 19.5c0 .71.73 1.2 1.39.9z"/>
-                        </svg>
-                    </button>
-                </div>
-                <kbd class="exp-shortcut">⌘ K</kbd>
             </div>
         </div>
 
