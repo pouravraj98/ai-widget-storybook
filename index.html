@@ -809,9 +809,9 @@
                     0 0 0 1px rgba(255, 255, 255, 1),
                     0 2px 6px rgba(0, 0, 0, 0.10),
                     0 14px 32px rgba(0, 0, 0, 0.16),
-                    0 0 28px 2px rgba(255, 255, 255, 0.32),
-                    0 0 60px 12px rgba(140, 200, 255, 0.42),
-                    0 0 110px 32px rgba(180, 140, 255, 0.18);
+                    0 0 20px 1px rgba(255, 255, 255, 0.16),
+                    0 0 42px 6px rgba(140, 200, 255, 0.18),
+                    0 0 80px 18px rgba(180, 140, 255, 0.08);
             }
             50% {
                 box-shadow:
@@ -820,9 +820,9 @@
                     0 0 0 1px rgba(255, 255, 255, 1),
                     0 2px 6px rgba(0, 0, 0, 0.10),
                     0 14px 32px rgba(0, 0, 0, 0.16),
-                    0 0 44px 6px rgba(255, 255, 255, 0.5),
-                    0 0 90px 22px rgba(140, 200, 255, 0.58),
-                    0 0 150px 44px rgba(180, 140, 255, 0.30);
+                    0 0 28px 3px rgba(255, 255, 255, 0.24),
+                    0 0 60px 12px rgba(140, 200, 255, 0.26),
+                    0 0 100px 28px rgba(180, 140, 255, 0.14);
             }
         }
 
@@ -997,6 +997,144 @@
             height: min(78vh, 640px);
         }
 
+        /* Voice listening state.
+           - Mic SVG → filled stop square (via class toggles on the two
+             SVGs inside the voice button).
+           - Stop glyph rendered in dark (not red).
+           - Continuous line traces around the input bar's border via an
+             SVG overlay with stroke-dashoffset animation. Lives on the
+             wrapper for Middle, on the .sheet-input-row for Right. */
+        .ecom-tab .voice-stop-icon { display: none; }
+        .ecom-tab .icon.voice-listening .voice-mic-icon  { display: none; }
+        .ecom-tab .icon.voice-listening .voice-stop-icon { display: inline-block; }
+        .ecom-tab .icon.voice-listening {
+            color: rgba(0, 0, 0, 0.88);
+        }
+
+        /* Voice-waves chip — small pill with animated bars (audio
+           visualizer style) that floats just above the input bar when
+           recording. Lives inside the wrapper for Middle, inside the
+           .sheet-input-row for Right. Hidden until .voice-listening
+           is on the wrapper. */
+        .voice-waves {
+            position: absolute;
+            bottom: calc(100% + 10px);
+            left: 50%;
+            transform: translateX(-50%) translateY(4px);
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            padding: 10px 20px;
+            background: rgba(255, 255, 255, 0.96);
+            border-radius: 999px;
+            box-shadow:
+                inset 0 0 0 1px rgba(0, 0, 0, 0.06),
+                inset 0 1px 0 rgba(255, 255, 255, 0.9),
+                0 6px 18px rgba(0, 0, 0, 0.14),
+                0 1px 3px rgba(0, 0, 0, 0.06);
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.22s ease, transform 0.22s ease;
+            z-index: 20;
+            white-space: nowrap;
+        }
+        .voice-waves span {
+            display: inline-block;
+            width: 3.5px;
+            background: rgba(0, 0, 0, 0.85);
+            border-radius: 2px;
+            transform-origin: center;
+        }
+        /* Each bar has its own base height + its own animation duration
+           so the silhouette breathes like an actual waveform — no two
+           bars are ever perfectly in sync. */
+        .voice-waves span:nth-child(1) { height: 12px; animation: voiceWave 0.85s ease-in-out 0.00s infinite; }
+        .voice-waves span:nth-child(2) { height: 18px; animation: voiceWave 1.10s ease-in-out 0.18s infinite; }
+        .voice-waves span:nth-child(3) { height: 22px; animation: voiceWave 0.78s ease-in-out 0.34s infinite; }
+        .voice-waves span:nth-child(4) { height: 24px; animation: voiceWave 1.00s ease-in-out 0.06s infinite; }
+        .voice-waves span:nth-child(5) { height: 20px; animation: voiceWave 0.92s ease-in-out 0.22s infinite; }
+        .voice-waves span:nth-child(6) { height: 16px; animation: voiceWave 1.05s ease-in-out 0.10s infinite; }
+        .voice-waves span:nth-child(7) { height: 12px; animation: voiceWave 0.88s ease-in-out 0.28s infinite; }
+        @keyframes voiceWave {
+            0%, 100% { transform: scaleY(0.35); }
+            50%      { transform: scaleY(1); }
+        }
+
+        /* Show the waves chip when the wrapper is in listening mode. */
+        .tab-content.ecom-tab .liquid-glass-wrapper.voice-listening > .voice-waves {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Right tab: a flatter chip. Vertical padding + bar heights
+           reduced for shorter pill; width restored to the default. */
+        .tab-content.ecom-tab.ecom-tab-right .voice-waves {
+            padding: 7px 20px;
+        }
+        .tab-content.ecom-tab.ecom-tab-right .voice-waves span:nth-child(1) { height: 9px;  }
+        .tab-content.ecom-tab.ecom-tab-right .voice-waves span:nth-child(2) { height: 13px; }
+        .tab-content.ecom-tab.ecom-tab-right .voice-waves span:nth-child(3) { height: 16px; }
+        .tab-content.ecom-tab.ecom-tab-right .voice-waves span:nth-child(4) { height: 17px; }
+        .tab-content.ecom-tab.ecom-tab-right .voice-waves span:nth-child(5) { height: 14px; }
+        .tab-content.ecom-tab.ecom-tab-right .voice-waves span:nth-child(6) { height: 11px; }
+        .tab-content.ecom-tab.ecom-tab-right .voice-waves span:nth-child(7) { height: 9px;  }
+        /* Hide the suggestion chips while listening — the waves chip is
+           the focal element. */
+        .ecom-tab .liquid-glass-wrapper.voice-listening .ai-chips {
+            display: none;
+        }
+        /* Right tab: chips' margin-top:auto was what pushed the input row
+           down. With chips hidden, give the input row that auto margin so
+           it stays pinned to the bottom of the sheet. */
+        .tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper.voice-listening .sheet-input-row {
+            margin-top: auto;
+        }
+        /* Right tab: hide the wrapper-level chip (the wrapper is just a
+           56px circle), show the chip that lives inside .sheet-input-row. */
+        .tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper.voice-listening > .voice-waves {
+            display: none;
+        }
+        .tab-content.ecom-tab.ecom-tab-right .sheet-input-row {
+            position: relative;
+        }
+        .tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper.voice-listening .sheet-input-row > .voice-waves {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Dark-mode chip tint. */
+        .ecom-tab .liquid-glass-wrapper.widget-dark .voice-waves {
+            background: rgba(40, 42, 50, 0.96);
+            box-shadow:
+                inset 0 0 0 1px rgba(255, 255, 255, 0.10),
+                inset 0 1px 0 rgba(255, 255, 255, 0.18),
+                0 6px 18px rgba(0, 0, 0, 0.50),
+                0 1px 3px rgba(0, 0, 0, 0.35);
+        }
+        .ecom-tab .liquid-glass-wrapper.widget-dark .voice-waves span {
+            background: rgba(255, 255, 255, 0.95);
+        }
+
+        /* Image attachment bubble (user-uploaded via the + button).
+           Strips the accent fill so the image isn't surrounded by a
+           colored frame; the image's own border-radius does the work. */
+        .ecom-tab .ai-message.ai-message-image {
+            padding: 0;
+            background: transparent !important;
+            box-shadow: none !important;
+            border-radius: 18px;
+            overflow: hidden;
+            max-width: 70%;
+        }
+        .ecom-tab .ai-message.ai-message-image img {
+            display: block;
+            width: 100%;
+            max-width: 240px;
+            max-height: 200px;
+            object-fit: cover;
+            border-radius: 18px;
+        }
+
         /* Typing indicator — shown between user message and AI reply */
         .ecom-tab .ai-loader {
             display: inline-flex;
@@ -1143,9 +1281,9 @@
                     0 0 0 1px rgba(70, 78, 92, 0.90),
                     0 4px 12px rgba(0, 0, 0, 0.70),
                     0 22px 48px rgba(0, 0, 0, 0.65),
-                    0 0 28px 2px rgba(120, 180, 255, 0.18),
-                    0 0 70px 14px rgba(100, 130, 220, 0.22),
-                    0 0 130px 36px rgba(120, 90, 200, 0.16);
+                    0 0 20px 1px rgba(120, 180, 255, 0.10),
+                    0 0 50px 10px rgba(100, 130, 220, 0.12),
+                    0 0 90px 22px rgba(120, 90, 200, 0.08);
             }
             50% {
                 box-shadow:
@@ -1153,9 +1291,9 @@
                     0 0 0 1px rgba(70, 78, 92, 0.90),
                     0 4px 12px rgba(0, 0, 0, 0.70),
                     0 22px 48px rgba(0, 0, 0, 0.65),
-                    0 0 44px 5px rgba(120, 180, 255, 0.30),
-                    0 0 100px 24px rgba(100, 130, 220, 0.40),
-                    0 0 170px 50px rgba(120, 90, 200, 0.28);
+                    0 0 32px 4px rgba(120, 180, 255, 0.16),
+                    0 0 72px 18px rgba(100, 130, 220, 0.20),
+                    0 0 120px 32px rgba(120, 90, 200, 0.14);
             }
         }
 
@@ -1375,6 +1513,10 @@
                 <div class="liquid-glass-effect"></div>
                 <div class="liquid-glass-tint"></div>
                 <div class="liquid-glass-shine"></div>
+                <!-- Voice-waves chip — floats above the bar when recording. -->
+                <div class="voice-waves" aria-hidden="true">
+                    <span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                </div>
 
                 <div class="ai-sheet">
                     <div class="ai-header">
@@ -1431,10 +1573,13 @@
                         </svg>
                     </button>
                     <button class="icon" aria-label="Voice">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <svg class="voice-mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                             <rect x="9" y="3" width="6" height="12" rx="3"/>
                             <path d="M5 11a7 7 0 0 0 14 0"/>
                             <line x1="12" y1="19" x2="12" y2="22"/>
+                        </svg>
+                        <svg class="voice-stop-icon" viewBox="0 0 24 24" fill="currentColor">
+                            <rect x="6" y="6" width="12" height="12" rx="2"/>
                         </svg>
                     </button>
                     <button class="icon send disabled" aria-label="Send" disabled>
@@ -1511,6 +1656,10 @@
                          via wrapper.querySelector — those still resolve here
                          because they're descendants of the wrapper. -->
                     <div class="sheet-input-row">
+                        <!-- Voice-waves chip — floats above this input row when recording. -->
+                        <div class="voice-waves" aria-hidden="true">
+                            <span></span><span></span><span></span><span></span><span></span>
+                        </div>
                         <div class="search-icon">
                             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                                 <circle cx="11" cy="11" r="7"/>
@@ -2006,7 +2155,10 @@
                 if (!expWrapper) return;
                 const expInput = expWrapper.querySelector('input.placeholder');
                 const switchBtn = tabEl.querySelector('.host-switch');
+                const voiceBtn  = expWrapper.querySelector('.icon[aria-label="Voice"]');
                 let closeTimer = null;
+                let recognition = null;
+                let isListening = false;
 
                 function activateExp() {
                     if (!expWrapper.classList.contains('exp-active')) {
@@ -2024,6 +2176,11 @@
                     const sendBtn = expWrapper.querySelector('.icon.send');
 
                     if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
+
+                    // Stop any active voice recognition for this widget so
+                    // closing the panel never leaves the mic open or the
+                    // auto-restart loop spinning.
+                    if (expWrapper._voiceStop) { expWrapper._voiceStop(); }
 
                     const finish = () => {
                         expWrapper.classList.remove('exp-active', 'expanded', 'has-chat');
@@ -2064,6 +2221,187 @@
                     switchBtn.addEventListener('click', (e) => {
                         e.stopPropagation();
                         applyHost(currentHost === 'light' ? 'dark' : 'light');
+                    });
+                }
+
+                /* --- Voice input (Web Speech API) ---
+                   Per-wrapper SpeechRecognition. Click mic to start.
+                   A watchdog (set up at click-time) ticks every 500ms
+                   and stops the mic if 3s have passed since the last
+                   speech result. Chrome can fire `end` periodically in
+                   continuous mode — we just transparently restart and
+                   let the watchdog be the sole authority on stopping. */
+                const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (SpeechRec && voiceBtn && expInput) {
+                    recognition = new SpeechRec();
+                    recognition.lang = 'en-US';
+                    recognition.interimResults = true;
+                    recognition.continuous = true;
+
+                    let finalTranscript = '';
+                    let intentionalStop = false;
+                    let lastResultTime = 0;
+                    let hasSpoken = false;
+                    let watchdogTimer = null;
+                    // Two grace windows:
+                    //   INITIAL_HOLD_MS — before the user has said anything,
+                    //     give them time to start (mic permission, etc.).
+                    //   HOLD_MS — after the user stops talking, wait this
+                    //     long before finalizing in case they continue.
+                    const INITIAL_HOLD_MS = 5000;
+                    const HOLD_MS = 2000;
+                    const originalPlaceholder = expInput.placeholder;
+
+                    function clearWatchdog() {
+                        if (watchdogTimer) { clearInterval(watchdogTimer); watchdogTimer = null; }
+                    }
+                    function enterListeningUI() {
+                        isListening = true;
+                        finalTranscript = '';
+                        voiceBtn.classList.add('voice-listening');
+                        expWrapper.classList.add('voice-listening');
+                        expInput.placeholder = 'Listening…';
+                    }
+                    function exitListeningUI() {
+                        isListening = false;
+                        clearWatchdog();
+                        voiceBtn.classList.remove('voice-listening');
+                        expWrapper.classList.remove('voice-listening');
+                        expInput.placeholder = originalPlaceholder;
+                    }
+                    function stopVoice() {
+                        if (!isListening) return;
+                        intentionalStop = true;
+                        clearWatchdog();
+                        try { recognition.stop(); } catch (_) { /* noop */ }
+                    }
+                    // Expose so deactivateExp can request a clean stop.
+                    expWrapper._voiceStop = stopVoice;
+
+                    recognition.addEventListener('start', enterListeningUI);
+                    recognition.addEventListener('error', () => {
+                        intentionalStop = true;
+                        exitListeningUI();
+                    });
+                    recognition.addEventListener('end', () => {
+                        if (intentionalStop) {
+                            intentionalStop = false;
+                            exitListeningUI();
+                            return;
+                        }
+                        // Chrome auto-ended in continuous mode. Restart
+                        // transparently — the watchdog still owns the
+                        // real stop decision and is unaffected by this.
+                        try { recognition.start(); } catch (_) { /* noop */ }
+                    });
+                    recognition.addEventListener('result', (e) => {
+                        lastResultTime = Date.now();
+                        hasSpoken = true;
+                        let interim = '';
+                        for (let i = e.resultIndex; i < e.results.length; i++) {
+                            const text = e.results[i][0].transcript;
+                            if (e.results[i].isFinal) finalTranscript += text;
+                            else interim += text;
+                        }
+                        expInput.value = (finalTranscript + interim).trim();
+                        expInput.dispatchEvent(new Event('input', { bubbles: true }));
+                    });
+
+                    voiceBtn.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (isListening) {
+                            stopVoice();
+                        } else {
+                            if (!expWrapper.classList.contains('exp-active')) {
+                                activateExp();
+                            }
+                            intentionalStop = false;
+                            lastResultTime = Date.now();
+                            hasSpoken = false;
+                            clearWatchdog();
+                            // Watchdog: poll every 500ms. Uses the longer
+                            // INITIAL_HOLD_MS before any speech (so the user
+                            // has time to begin) and switches to HOLD_MS once
+                            // hasSpoken flips true.
+                            watchdogTimer = setInterval(() => {
+                                const limit = hasSpoken ? HOLD_MS : INITIAL_HOLD_MS;
+                                if (Date.now() - lastResultTime > limit) {
+                                    stopVoice();
+                                }
+                            }, 500);
+                            try { recognition.start(); } catch (_) { /* noop */ }
+                        }
+                    });
+                } else if (voiceBtn) {
+                    voiceBtn.style.display = 'none';
+                }
+
+                /* --- Image upload (Add / "+" button) ---
+                   Clicking the + button opens a native file picker (images
+                   only); the picked image lands in the chat as a user
+                   message bubble with the image embedded as a data URL.
+                   AI sends back a canned acknowledgement via pushChat. */
+                const addBtn = expWrapper.querySelector('.icon[aria-label="Add"]');
+                if (addBtn) {
+                    const fileInput = document.createElement('input');
+                    fileInput.type = 'file';
+                    fileInput.accept = 'image/*';
+                    fileInput.style.display = 'none';
+                    expWrapper.appendChild(fileInput);
+
+                    addBtn.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        fileInput.click();
+                    });
+
+                    fileInput.addEventListener('change', () => {
+                        const file = fileInput.files && fileInput.files[0];
+                        // Always clear so the same file can be re-picked.
+                        fileInput.value = '';
+                        if (!file) return;
+                        if (!expWrapper.classList.contains('exp-active')) activateExp();
+
+                        const reader = new FileReader();
+                        reader.onload = (ev) => {
+                            const dataUrl = ev.target.result;
+                            const sheet = expWrapper.querySelector('.ai-sheet');
+                            const chat  = sheet && sheet.querySelector('.ai-chat');
+                            if (!sheet || !chat) return;
+                            sheet.classList.add('chatting');
+                            expWrapper.classList.add('has-chat');
+
+                            // User-side image bubble.
+                            const userMsg = document.createElement('div');
+                            userMsg.className = 'ai-message user ai-message-image';
+                            const img = document.createElement('img');
+                            img.src = dataUrl;
+                            img.alt = file.name || 'Uploaded image';
+                            userMsg.appendChild(img);
+                            chat.appendChild(userMsg);
+                            chat.scrollTop = chat.scrollHeight;
+
+                            // Three-dot loader, then a canned ack — same
+                            // visual rhythm as text messages.
+                            const loader = document.createElement('div');
+                            loader.className = 'ai-message ai ai-loader';
+                            loader.innerHTML =
+                                '<span class="dot"></span><span class="dot"></span><span class="dot"></span>';
+                            chat.appendChild(loader);
+                            chat.scrollTop = chat.scrollHeight;
+
+                            setTimeout(() => {
+                                loader.remove();
+                                const aiMsg = document.createElement('div');
+                                aiMsg.className = 'ai-message ai';
+                                aiMsg.textContent =
+                                    "Got the image — what would you like me to do with it?";
+                                chat.appendChild(aiMsg);
+                                chat.scrollTop = chat.scrollHeight;
+                            }, 900);
+                        };
+                        reader.readAsDataURL(file);
                     });
                 }
             }
