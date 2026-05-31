@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Search Bar — Solid</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <!-- Active background layer for this variant -->
+    <div class="bg-layer bg-15 active"></div>
+
+    <!-- Tab content (extracted from original index.html) -->
+        <div class="tab-content active ecom-tab solid-tab" data-tab="15">
+            <div class="liquid-glass-wrapper search-bar-v0">
+                <div class="liquid-glass-effect"></div>
+                <div class="liquid-glass-tint"></div>
+                <div class="liquid-glass-shine"></div>
+                <div class="ai-sheet">
+                    <div class="ai-header">
+                        <div class="ai-logo" aria-label="AI"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 1.5l1.7 6.3 6.3 1.7-6.3 1.7-1.7 6.3-1.7-6.3-6.3-1.7 6.3-1.7z"/></svg></div>
+                        <div class="ai-header-actions">
+                            <button class="ai-header-btn ai-expand" aria-label="Toggle size">
+                                <svg class="ai-expand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="14 4 20 4 20 10"/><polyline points="10 20 4 20 4 14"/><line x1="14" y1="10" x2="20" y2="4"/><line x1="10" y1="14" x2="4" y2="20"/></svg>
+                                <svg class="ai-collapse-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="14 4 14 10 20 10"/><polyline points="10 20 10 14 4 14"/><line x1="14" y1="10" x2="20" y2="4"/><line x1="10" y1="14" x2="4" y2="20"/></svg>
+                            </button>
+                            <button class="ai-header-btn ai-close" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg></button>
+                        </div>
+                    </div>
+                    <div class="ai-chips"></div>
+                    <div class="ai-chat"></div>
+                </div>
+                <div class="search-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg></div>
+                <span class="exp-hint">Ask anything…</span>
+                <input class="placeholder" type="text" placeholder="Ask anything…">
+                <div class="right-icons">
+                    <button class="icon" aria-label="Add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
+                    <button class="icon" aria-label="Voice">
+                        <svg class="voice-mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+                        <svg class="voice-stop-icon" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>
+                    </button>
+                    <button class="icon send disabled" aria-label="Send" disabled><svg viewBox="0 0 24 24" fill="currentColor"><path d="M3.4 20.4l17.45-7.48c.81-.35.81-1.49 0-1.84L3.4 3.6c-.66-.29-1.39.2-1.39.91L2 9.12c0 .5.37.93.87.99L17 12L2.87 13.88c-.5.07-.87.5-.87 1L2.01 19.5c0 .71.73 1.2 1.39.9z"/></svg></button>
+                </div>
+                <kbd class="exp-shortcut">⌘ K</kbd>
+            </div>
+        </div>
+
+        <!-- TAB 16: Solid Icon — Right-tab circle launcher rendered in the
+             SOLID (non-glass) material. Combines .ecom-tab-right (circle +
+             in-sheet input row) with .solid-tab (opaque, no glass). -->
+
+
+    <script>
+        const tabs = document.querySelectorAll('.tab');
+        const contents = document.querySelectorAll('.tab-content');
+        const backgrounds = document.querySelectorAll('.bg-layer');
+
+        // Sync body.light-backdrop based on the active bg-layer's
+        // .light-bg marker — drives the adaptive light/dark styling
+        // of the white-glass bar without hardcoding per-tab styles.
+        function syncBackdropClass() {
+            const active = document.querySelector('.bg-layer.active');
+            document.body.classList.toggle('light-backdrop',
+                !!active && active.classList.contains('light-bg'));
+        }
+        syncBackdropClass();
+
+        /* ============================================
+           DYNAMIC SURFACE COLOR
+           Sample the active bg (image or solid color), then
+           publish a tint + accent color on :root that the
+           bar and sheet pick up via CSS variables.
+           ============================================ */
+        const colorCache = new Map();
+
+        function parseRgb(str) {
+            const m = str && str.match(/rgba?\(([^)]+)\)/);
+            if (!m) return null;
+            const p = m[1].split(',').map(s => parseFloat(s.trim()));
+            return { r: p[0] | 0, g: p[1] | 0, b: p[2] | 0 };
+        }
+
+        function sampleImage(url) {
+            if (colorCache.has(url)) return Promise.resolve(colorCache.get(url));
+            return new Promise(resolve => {
+                const img = new Image();
+                img.crossOrigin = 'anonymous';
+                img.onload = () => {
+                    try {
+                        const w = 48, h = 48;
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w; canvas.height = h;
+                        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+                        ctx.drawImage(img, 0, 0, w, h);
+                        const data = ctx.getImageData(0, 0, w, h).data;
+                        let r = 0, g = 0, b = 0, n = 0;
+                        for (let i = 0; i < data.length; i += 4) {
+                            r += data[i]; g += data[i + 1]; b += data[i + 2]; n++;
+                        }
+                        const color = { r: (r / n) | 0, g: (g / n) | 0, b: (b / n) | 0 };
+                        colorCache.set(url, color);
+                        resolve(color);
+                    } catch (_) {
+                        resolve(null); // CORS-blocked read
+                    }
+                };
+                img.onerror = () => resolve(null);
+                img.src = url;
+            });
+        }
+
+        async function getActiveBgColor() {
+            const layer = document.querySelector('.bg-layer.active');
+            if (!layer) return null;
+            const cs = getComputedStyle(layer);
+            const m = cs.backgroundImage.match(/url\(["']?([^"')]+)["']?\)/);
+            if (m) {
+                const sampled = await sampleImage(m[1]);
+                if (sampled) return sampled;
+            }
+            return parseRgb(cs.backgroundColor);
+        }
+
+        function rgbToHsl(r, g, b) {
+            r /= 255; g /= 255; b /= 255;
+            const max = Math.max(r, g, b), min = Math.min(r, g, b);
+            const l = (max + min) / 2;
+            let h = 0, s = 0;
+            if (max !== min) {
+                const d = max - min;
+                s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+                if (max === r) h = (g - b) / d + (g < b ? 6 : 0);
+                else if (max === g) h = (b - r) / d + 2;
+                else h = (r - g) / d + 4;
+                h /= 6;
+            }
+            return { h, s, l };
+        }
+
+        function hslToRgb(h, s, l) {
+            if (s === 0) {
+                const v = (l * 255) | 0;
+                return { r: v, g: v, b: v };
+            }
+            const hue2rgb = (p, q, t) => {
+                if (t < 0) t += 1;
+                if (t > 1) t -= 1;
+                if (t < 1 / 6) return p + (q - p) * 6 * t;
+                if (t < 1 / 2) return q;
+                if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+                return p;
+            };
+            const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+            const p = 2 * l - q;
+            return {
+                r: (hue2rgb(p, q, h + 1 / 3) * 255) | 0,
+                g: (hue2rgb(p, q, h) * 255) | 0,
+                b: (hue2rgb(p, q, h - 1 / 3) * 255) | 0,
+            };
+        }
+
+        async function applyDynamicSurface() {
+            const c = await getActiveBgColor();
+            if (!c) return;
+            const hsl = rgbToHsl(c.r, c.g, c.b);
+
+            // Tint: always near-white (Spotlight pill), just tinted
+            // with a low-saturation version of the bg hue. Lightness
+            // is fixed so dark bgs don't pull the bar dark.
+            const tintSat = Math.min(hsl.s, 0.18);
+            const tint = hslToRgb(hsl.h, tintSat, 0.94);
+
+            document.documentElement.style.setProperty(
+                '--surface-tint-rgb', `${tint.r}, ${tint.g}, ${tint.b}`);
+        }
+        applyDynamicSurface();
+
+        tabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                const target = tab.dataset.tab;
+
+                tabs.forEach(t => t.classList.remove('active'));
+                contents.forEach(c => c.classList.remove('active'));
+                backgrounds.forEach(b => b.classList.remove('active'));
+
+                tab.classList.add('active');
+                document.querySelector(`.tab-content[data-tab="${target}"]`).classList.add('active');
+                document.querySelector(`.bg-${target}`).classList.add('active');
+                syncBackdropClass();
+                applyDynamicSurface();
+            });
+        });
+
+        // Click anywhere on the capsule (search icon, padding) to focus the input
+        document.querySelectorAll('.liquid-glass-wrapper').forEach(wrapper => {
+            wrapper.addEventListener('click', (e) => {
+                if (e.target.closest('button')) return; // don't steal focus from action buttons
+                const input = wrapper.querySelector('input.placeholder');
+                if (input) input.focus();
+            });
+        });
+
+        // Send button: disabled when input is empty, active when there's content
+        document.querySelectorAll('input.placeholder').forEach(input => {
+            input.addEventListener('input', () => {
+                const sendBtn = input.closest('.liquid-glass-wrapper').querySelector('.icon.send');
+                if (!sendBtn) return;
+                const hasContent = input.value.trim().length > 0;
+                sendBtn.classList.toggle('disabled', !hasContent);
+                sendBtn.disabled = !hasContent;
+            });
+        });
+
+        // Canned demo responses — keyed loosely by question intent.
+        function getAIResponse(question) {
+            const q = question.toLowerCase();
+            if (q.includes('what can you do'))
+                return "I can answer questions, draft writing, explain ideas, and help you brainstorm. What would you like to try?";
+            if (q.includes('explain') || q.includes('concept'))
+                return "Sure — tell me which concept and I'll break it down step by step.";
+            if (q.includes('brainstorm'))
+                return "Happy to brainstorm. What topic or problem should we explore?";
+            return "Got it — here's a quick take on that. Want me to go deeper on any part?";
+        }
+
+        // Switch the sheet into chat mode, append the user message, then
+        // append an AI response shortly after. Sheet stays open via
+        // .has-chat once a chat has been started. In the Experience tab
+        // a three-dot typing indicator fills the gap before the reply.
+        function pushChat(wrapper, userText) {
+            const sheet = wrapper.querySelector('.ai-sheet');
+            const chat = sheet?.querySelector('.ai-chat');
+            if (!sheet || !chat) return;
+
+            sheet.classList.add('chatting');
+            wrapper.classList.add('has-chat');
+
+            const userMsg = document.createElement('div');
+            userMsg.className = 'ai-message user';
+            userMsg.textContent = userText;
+            chat.appendChild(userMsg);
+            chat.scrollTop = chat.scrollHeight;
+
+            const inExperience = wrapper.closest('.ecom-tab') !== null;
+            let loader = null;
+            if (inExperience) {
+                loader = document.createElement('div');
+                loader.className = 'ai-message ai ai-loader';
+                loader.innerHTML =
+                    '<span class="dot"></span><span class="dot"></span><span class="dot"></span>';
+                chat.appendChild(loader);
+                chat.scrollTop = chat.scrollHeight;
+            }
+
+            setTimeout(() => {
+                if (loader) loader.remove();
+                const aiMsg = document.createElement('div');
+                aiMsg.className = 'ai-message ai';
+                aiMsg.textContent = getAIResponse(userText);
+                chat.appendChild(aiMsg);
+                chat.scrollTop = chat.scrollHeight;
+            }, inExperience ? 1000 : 500);
+        }
+
+        function resetInput(wrapper) {
+            const input = wrapper.querySelector('input.placeholder');
+            const sendBtn = wrapper.querySelector('.icon.send');
+            if (input) input.value = '';
+            if (sendBtn) {
+                sendBtn.classList.add('disabled');
+                sendBtn.disabled = true;
+            }
+        }
+
+        // Chip click: push the chip's text into the chat.
+        // mousedown.preventDefault keeps the input focused.
+        document.querySelectorAll('.ai-chip').forEach(chip => {
+            chip.addEventListener('mousedown', (e) => e.preventDefault());
+            chip.addEventListener('click', () => {
+                const wrapper = chip.closest('.liquid-glass-wrapper');
+                pushChat(wrapper, chip.textContent);
+            });
+        });
+
+        // Send button: push the input value into the chat.
+        document.querySelectorAll('.icon.send').forEach(btn => {
+            btn.addEventListener('mousedown', (e) => e.preventDefault());
+            btn.addEventListener('click', () => {
+                const wrapper = btn.closest('.liquid-glass-wrapper');
+                const input = wrapper.querySelector('input.placeholder');
+                const text = input?.value.trim();
+                if (!text) return;
+                pushChat(wrapper, text);
+                resetInput(wrapper);
+            });
+        });
+
+        // Enter key inside the input = click send.
+        document.querySelectorAll('input.placeholder').forEach(input => {
+            input.addEventListener('keydown', (e) => {
+                if (e.key !== 'Enter') return;
+                e.preventDefault();
+                const wrapper = input.closest('.liquid-glass-wrapper');
+                const sendBtn = wrapper.querySelector('.icon.send');
+                if (sendBtn && !sendBtn.disabled) sendBtn.click();
+            });
+        });
+
+        // Close: clear the chat and return the sheet + wrapper to
+        // their initial (collapsed, non-chatting) state.
+        document.querySelectorAll('.ai-close').forEach(btn => {
+            btn.addEventListener('mousedown', (e) => e.preventDefault());
+            btn.addEventListener('click', () => {
+                const wrapper = btn.closest('.liquid-glass-wrapper');
+                const sheet = wrapper.querySelector('.ai-sheet');
+                const chat = sheet.querySelector('.ai-chat');
+                sheet.classList.remove('chatting', 'expanded');
+                wrapper.classList.remove('has-chat', 'expanded');
+                chat.innerHTML = '';
+                const input = wrapper.querySelector('input.placeholder');
+                if (input) input.blur();
+            });
+        });
+
+        // Expand: widen the bar + sheet together so they stay aligned.
+        document.querySelectorAll('.ai-expand').forEach(btn => {
+            btn.addEventListener('mousedown', (e) => e.preventDefault());
+            btn.addEventListener('click', () => {
+                const wrapper = btn.closest('.liquid-glass-wrapper');
+                const sheet = btn.closest('.ai-sheet');
+                wrapper.classList.toggle('expanded');
+                sheet.classList.toggle('expanded');
+            });
+        });
+
+        /* ============================================
+           ECOM TABS (Experience + Right) — shared setup
+           Each .tab-content.ecom-tab gets its own widget
+           wired up; host detection + switcher state is
+           shared so toggling in either tab updates both.
+           ============================================ */
+        (function () {
+            const HOSTS = {
+                light: { src: 'https://www.vegnonveg.com/',    bg: '#ffffff', label: 'Light host' },
+                dark:  { src: 'experiments/dark-host.html',    bg: '#07070a', label: 'Dark host'  }
+            };
+            let currentHost = 'light';
+
+            const wrapperState = new WeakMap();
+
+            function $allWrappers() {
+                return document.querySelectorAll('.tab-content.ecom-tab .liquid-glass-wrapper');
+            }
+            function $allIframes() {
+                return document.querySelectorAll('.tab-content.ecom-tab .ecom-frame');
+            }
+            function $allSwitchers() {
+                return document.querySelectorAll('.tab-content.ecom-tab .host-switch');
+            }
+            function $activeEcomTab() {
+                return document.querySelector('.tab-content.ecom-tab.active');
+            }
+            function $activeEcomWrapper() {
+                const t = $activeEcomTab();
+                return t ? t.querySelector('.liquid-glass-wrapper') : null;
+            }
+
+            // Shared host switcher — updates body bg + every ecom iframe at once,
+            // so both tabs stay in sync.
+            function applyHost(name) {
+                const h = HOSTS[name];
+                if (!h) return;
+                currentHost = name;
+                $allIframes().forEach(f => { if (f) f.src = h.src; });
+                document.body.style.background = h.bg;
+                $allSwitchers().forEach(b => {
+                    b.dataset.host = name;
+                    const lbl = b.querySelector('.host-switch-label');
+                    if (lbl) lbl.textContent = h.label;
+                });
+            }
+
+            // Shared focus catcher — pulls focus back from iframes so ⌘K
+            // still reaches the parent's keydown listener.
+            const focusCatcher = document.createElement('button');
+            focusCatcher.setAttribute('tabindex', '-1');
+            focusCatcher.setAttribute('aria-hidden', 'true');
+            focusCatcher.style.cssText =
+                'position:fixed;top:-100px;left:-100px;width:1px;height:1px;' +
+                'opacity:0;border:0;padding:0;background:transparent;pointer-events:none;';
+            document.body.appendChild(focusCatcher);
+
+            function reclaimFocus() {
+                const ae = document.activeElement;
+                if (ae && ae.tagName === 'IFRAME') {
+                    ae.blur();
+                    focusCatcher.focus({ preventScroll: true });
+                }
+            }
+
+            ['pointermove', 'pointerdown', 'pointerover'].forEach(evt => {
+                document.addEventListener(evt, () => {
+                    if (!$activeEcomTab()) return;
+                    reclaimFocus();
+                }, true);
+            });
+
+            // postMessage from hosts we control (dark-host.html) — relays
+            // ⌘K / Esc when the iframe owns focus.
+            window.addEventListener('message', (e) => {
+                if (!e.data || e.data.type !== 'widget-shortcut') return;
+                const wrapper = $activeEcomWrapper();
+                if (!wrapper) return;
+                const state = wrapperState.get(wrapper);
+                if (!state) return;
+                if (e.data.action === 'open')  state.activateExp();
+                if (e.data.action === 'close') state.deactivateExp();
+            });
+
+            // Luminance detection — runs for ALL ecom wrappers so both tabs
+            // pick up the same dark/light mode based on host bg.
+            function luminanceFromRgb(r, g, b) {
+                const lin = (c) => {
+                    c /= 255;
+                    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+                };
+                return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+            }
+
+            function detectHostTheme() {
+                let el = document.body;
+                let bg = '';
+                while (el && !bg) {
+                    const c = getComputedStyle(el).backgroundColor;
+                    if (c && c !== 'rgba(0, 0, 0, 0)' && c !== 'transparent') bg = c;
+                    el = el.parentElement;
+                }
+                if (!bg) bg = 'rgb(255, 255, 255)';
+                const m = bg.match(/rgba?\(([^)]+)\)/);
+                if (!m) return;
+                const [r, g, b] = m[1].split(',').map(s => parseFloat(s.trim()));
+                const L = luminanceFromRgb(r, g, b);
+                $allWrappers().forEach(w => w.classList.toggle('widget-dark', L < 0.45));
+            }
+
+            new MutationObserver(detectHostTheme)
+                .observe(document.body, { attributes: true, attributeFilter: ['style'] });
+
+            // Shared keydown — routes ⌘K / Esc to whichever ecom tab is active.
+            document.addEventListener('keydown', (e) => {
+                const wrapper = $activeEcomWrapper();
+                if (!wrapper) return;
+                const state = wrapperState.get(wrapper);
+                if (!state) return;
+                if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+                    e.preventDefault();
+                    state.activateExp();
+                } else if (e.key === 'Escape') {
+                    state.deactivateExp();
+                }
+            });
+
+            // Click-outside collapses the active widget. One handler scans
+            // all ecom wrappers — each owns its own deactivate.
+            document.addEventListener('mousedown', (e) => {
+                $allWrappers().forEach(w => {
+                    if (!w.classList.contains('exp-active')) return;
+                    if (w.contains(e.target)) return;
+                    const state = wrapperState.get(w);
+                    if (state) state.deactivateExp();
+                });
+            });
+
+            // Iframe captured focus → collapse the active widget.
+            window.addEventListener('blur', () => {
+                setTimeout(() => {
+                    const ae = document.activeElement;
+                    if (!ae || ae.tagName !== 'IFRAME') return;
+                    $allWrappers().forEach(w => {
+                        if (!w.classList.contains('exp-active')) return;
+                        const state = wrapperState.get(w);
+                        if (state) state.deactivateExp();
+                    });
+                }, 0);
+            });
+
+            // Tab switch: instant-reset any widget that was in a tab we're
+            // leaving; sync body bg based on whether the new tab is ecom.
+            tabs.forEach(t => {
+                t.addEventListener('click', () => {
+                    const target = t.dataset.tab;
+                    $allWrappers().forEach(w => {
+                        const tab = w.closest('.tab-content');
+                        if (tab && tab.dataset.tab !== target) {
+                            const state = wrapperState.get(w);
+                            if (state) state.deactivateExp(true);
+                        }
+                    });
+                    const newTab = document.querySelector(`.tab-content[data-tab="${target}"]`);
+                    if (newTab && newTab.classList.contains('ecom-tab')) {
+                        document.body.style.background = HOSTS[currentHost].bg;
+                    } else {
+                        document.body.style.background = '';
+                    }
+                });
+            });
+
+            // Per-tab wiring: activate/deactivate closures captured per wrapper.
+            function initTabWidget(tabEl) {
+                const expWrapper = tabEl.querySelector('.liquid-glass-wrapper');
+                if (!expWrapper) return;
+                const expInput = expWrapper.querySelector('input.placeholder');
+                const switchBtn = tabEl.querySelector('.host-switch');
+                const voiceBtn  = expWrapper.querySelector('.icon[aria-label="Voice"]');
+                let closeTimer = null;
+                let recognition = null;
+                let isListening = false;
+
+                function activateExp() {
+                    if (!expWrapper.classList.contains('exp-active')) {
+                        expWrapper.classList.add('exp-active');
+                    }
+                    setTimeout(() => {
+                        if (expInput) { expInput.focus(); expInput.select(); }
+                    }, 60);
+                }
+
+                function deactivateExp(instant) {
+                    if (!expWrapper.classList.contains('exp-active')) return;
+                    const sheet = expWrapper.querySelector('.ai-sheet');
+                    const chat = sheet && sheet.querySelector('.ai-chat');
+                    const sendBtn = expWrapper.querySelector('.icon.send');
+
+                    if (closeTimer) { clearTimeout(closeTimer); closeTimer = null; }
+
+                    // Stop any active voice recognition for this widget so
+                    // closing the panel never leaves the mic open or the
+                    // auto-restart loop spinning.
+                    if (expWrapper._voiceStop) { expWrapper._voiceStop(); }
+
+                    const finish = () => {
+                        expWrapper.classList.remove('exp-active', 'expanded', 'has-chat');
+                        if (sheet) sheet.classList.remove('chatting', 'expanded');
+                        if (chat) chat.innerHTML = '';
+                        if (expInput) expInput.value = '';
+                        if (sendBtn) { sendBtn.classList.add('disabled'); sendBtn.disabled = true; }
+                        closeTimer = null;
+                    };
+
+                    if (instant) {
+                        if (expInput) expInput.blur();
+                        finish();
+                        return;
+                    }
+
+                    if (expInput) expInput.blur();
+                    expWrapper.classList.remove('has-chat');
+                    closeTimer = setTimeout(finish, 300);
+                }
+
+                wrapperState.set(expWrapper, { activateExp, deactivateExp });
+
+                expWrapper.addEventListener('click', (e) => {
+                    if (e.target.closest('button')) return;
+                    activateExp();
+                });
+
+                const closeBtn = expWrapper.querySelector('.ai-close');
+                if (closeBtn) {
+                    closeBtn.addEventListener('click', (e) => {
+                        e.stopImmediatePropagation();
+                        deactivateExp();
+                    }, true);
+                }
+
+                if (switchBtn) {
+                    switchBtn.addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        applyHost(currentHost === 'light' ? 'dark' : 'light');
+                    });
+                }
+
+                /* --- Voice input (Web Speech API) ---
+                   Per-wrapper SpeechRecognition. Click mic to start.
+                   A watchdog (set up at click-time) ticks every 500ms
+                   and stops the mic if 3s have passed since the last
+                   speech result. Chrome can fire `end` periodically in
+                   continuous mode — we just transparently restart and
+                   let the watchdog be the sole authority on stopping. */
+                const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+                if (SpeechRec && voiceBtn && expInput) {
+                    recognition = new SpeechRec();
+                    recognition.lang = 'en-US';
+                    recognition.interimResults = true;
+                    recognition.continuous = true;
+
+                    let finalTranscript = '';
+                    let intentionalStop = false;
+                    let lastResultTime = 0;
+                    let hasSpoken = false;
+                    let watchdogTimer = null;
+                    // Two grace windows:
+                    //   INITIAL_HOLD_MS — before the user has said anything,
+                    //     give them time to start (mic permission, etc.).
+                    //   HOLD_MS — after the user stops talking, wait this
+                    //     long before finalizing in case they continue.
+                    const INITIAL_HOLD_MS = 5000;
+                    const HOLD_MS = 2000;
+                    const originalPlaceholder = expInput.placeholder;
+
+                    function clearWatchdog() {
+                        if (watchdogTimer) { clearInterval(watchdogTimer); watchdogTimer = null; }
+                    }
+                    function enterListeningUI() {
+                        isListening = true;
+                        finalTranscript = '';
+                        voiceBtn.classList.add('voice-listening');
+                        expWrapper.classList.add('voice-listening');
+                        expInput.placeholder = 'Listening…';
+                    }
+                    function exitListeningUI() {
+                        isListening = false;
+                        clearWatchdog();
+                        voiceBtn.classList.remove('voice-listening');
+                        expWrapper.classList.remove('voice-listening');
+                        expInput.placeholder = originalPlaceholder;
+                    }
+                    function stopVoice() {
+                        if (!isListening) return;
+                        intentionalStop = true;
+                        clearWatchdog();
+                        try { recognition.stop(); } catch (_) { /* noop */ }
+                    }
+                    // Expose so deactivateExp can request a clean stop.
+                    expWrapper._voiceStop = stopVoice;
+
+                    recognition.addEventListener('start', enterListeningUI);
+                    recognition.addEventListener('error', () => {
+                        intentionalStop = true;
+                        exitListeningUI();
+                    });
+                    recognition.addEventListener('end', () => {
+                        if (intentionalStop) {
+                            intentionalStop = false;
+                            exitListeningUI();
+                            return;
+                        }
+                        // Chrome auto-ended in continuous mode. Restart
+                        // transparently — the watchdog still owns the
+                        // real stop decision and is unaffected by this.
+                        try { recognition.start(); } catch (_) { /* noop */ }
+                    });
+                    recognition.addEventListener('result', (e) => {
+                        lastResultTime = Date.now();
+                        hasSpoken = true;
+                        let interim = '';
+                        for (let i = e.resultIndex; i < e.results.length; i++) {
+                            const text = e.results[i][0].transcript;
+                            if (e.results[i].isFinal) finalTranscript += text;
+                            else interim += text;
+                        }
+                        expInput.value = (finalTranscript + interim).trim();
+                        expInput.dispatchEvent(new Event('input', { bubbles: true }));
+                    });
+
+                    voiceBtn.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (isListening) {
+                            stopVoice();
+                        } else {
+                            if (!expWrapper.classList.contains('exp-active')) {
+                                activateExp();
+                            }
+                            intentionalStop = false;
+                            lastResultTime = Date.now();
+                            hasSpoken = false;
+                            clearWatchdog();
+                            // Watchdog: poll every 500ms. Uses the longer
+                            // INITIAL_HOLD_MS before any speech (so the user
+                            // has time to begin) and switches to HOLD_MS once
+                            // hasSpoken flips true.
+                            watchdogTimer = setInterval(() => {
+                                const limit = hasSpoken ? HOLD_MS : INITIAL_HOLD_MS;
+                                if (Date.now() - lastResultTime > limit) {
+                                    stopVoice();
+                                }
+                            }, 500);
+                            try { recognition.start(); } catch (_) { /* noop */ }
+                        }
+                    });
+                } else if (voiceBtn) {
+                    voiceBtn.style.display = 'none';
+                }
+
+                /* --- Image upload (Add / "+" button) ---
+                   Clicking the + button opens a native file picker (images
+                   only); the picked image lands in the chat as a user
+                   message bubble with the image embedded as a data URL.
+                   AI sends back a canned acknowledgement via pushChat. */
+                const addBtn = expWrapper.querySelector('.icon[aria-label="Add"]');
+                if (addBtn) {
+                    const fileInput = document.createElement('input');
+                    fileInput.type = 'file';
+                    fileInput.accept = 'image/*';
+                    fileInput.style.display = 'none';
+                    expWrapper.appendChild(fileInput);
+
+                    addBtn.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        fileInput.click();
+                    });
+
+                    fileInput.addEventListener('change', () => {
+                        const file = fileInput.files && fileInput.files[0];
+                        // Always clear so the same file can be re-picked.
+                        fileInput.value = '';
+                        if (!file) return;
+                        if (!expWrapper.classList.contains('exp-active')) activateExp();
+
+                        const reader = new FileReader();
+                        reader.onload = (ev) => {
+                            const dataUrl = ev.target.result;
+                            const sheet = expWrapper.querySelector('.ai-sheet');
+                            const chat  = sheet && sheet.querySelector('.ai-chat');
+                            if (!sheet || !chat) return;
+                            sheet.classList.add('chatting');
+                            expWrapper.classList.add('has-chat');
+
+                            // User-side image bubble.
+                            const userMsg = document.createElement('div');
+                            userMsg.className = 'ai-message user ai-message-image';
+                            const img = document.createElement('img');
+                            img.src = dataUrl;
+                            img.alt = file.name || 'Uploaded image';
+                            userMsg.appendChild(img);
+                            chat.appendChild(userMsg);
+                            chat.scrollTop = chat.scrollHeight;
+
+                            // Three-dot loader, then a canned ack — same
+                            // visual rhythm as text messages.
+                            const loader = document.createElement('div');
+                            loader.className = 'ai-message ai ai-loader';
+                            loader.innerHTML =
+                                '<span class="dot"></span><span class="dot"></span><span class="dot"></span>';
+                            chat.appendChild(loader);
+                            chat.scrollTop = chat.scrollHeight;
+
+                            setTimeout(() => {
+                                loader.remove();
+                                const aiMsg = document.createElement('div');
+                                aiMsg.className = 'ai-message ai';
+                                aiMsg.textContent =
+                                    "Got the image — what would you like me to do with it?";
+                                chat.appendChild(aiMsg);
+                                chat.scrollTop = chat.scrollHeight;
+                            }, 900);
+                        };
+                        reader.readAsDataURL(file);
+                    });
+                }
+            }
+
+            document.querySelectorAll('.tab-content.ecom-tab').forEach(initTabWidget);
+
+            // If an ecom tab is the initial active tab, set up its host bg.
+            if ($activeEcomTab()) {
+                document.body.style.background = HOSTS[currentHost].bg;
+            }
+        })();
+
+    </script>
+
+    <script>
+    (function () {
+        const fmt = (n) => '₹' + n.toLocaleString('en-IN');
+        const stars = (r) => {
+            const full = Math.round(r);
+            return '★★★★★'.slice(0, full) + '☆☆☆☆☆'.slice(0, 5 - full);
+        };
+
+        /* ---------------- Canned data ---------------- */
+        const CATALOG = [
+            { id: 'samba',   brand: 'Adidas Originals', name: 'Samba OG',            price: 11999, was: null,  rating: 4.7, cat: 'lifestyle', img: 'https://picsum.photos/seed/samba-og/300/300',     blurb: 'Indoor-soccer icon turned everyday staple. Gum sole, T-toe overlay.', specs: { material: 'Leather / suede', sole: 'Gum rubber', waterproof: 'No', fit: 'True to size' } },
+            { id: 'dunk',    brand: 'Nike',             name: 'Dunk Low Panda',      price: 9795,  was: null,  rating: 4.6, cat: 'lifestyle', img: 'https://picsum.photos/seed/dunk-low-panda/300/300', blurb: 'The black-and-white pair that goes with everything.', specs: { material: 'Leather', sole: 'Rubber cupsole', waterproof: 'No', fit: 'True to size' } },
+            { id: 'airmax',  brand: 'Nike',             name: 'Air Max 90',          price: 12495, was: 13995, rating: 4.5, cat: 'running',   img: 'https://picsum.photos/seed/airmax-90/300/300',    blurb: 'Visible Max Air cushioning, waffle outsole, all-day comfort.', specs: { material: 'Mesh / synthetic', sole: 'Max Air', waterproof: 'No', fit: 'Half size up' } },
+            { id: 'gazelle', brand: 'Adidas Originals', name: 'Gazelle Bold',        price: 9499,  was: null,  rating: 4.4, cat: 'lifestyle', img: 'https://picsum.photos/seed/gazelle-bold/300/300', blurb: 'Retro suede silhouette on a chunky platform sole.', specs: { material: 'Suede', sole: 'Platform rubber', waterproof: 'No', fit: 'True to size' } },
+            { id: 'nb9060',  brand: 'New Balance',      name: '9060 Sea Salt',       price: 17999, was: null,  rating: 4.8, cat: 'lifestyle', img: 'https://picsum.photos/seed/nb-9060/300/300',      blurb: 'Y2K-inspired wavy lines, ABZORB + SBS cushioning.', specs: { material: 'Mesh / suede', sole: 'ABZORB', waterproof: 'No', fit: 'True to size' } },
+            { id: 'pegasus', brand: 'Nike',             name: 'Pegasus 41',          price: 13295, was: null,  rating: 4.6, cat: 'running',   img: 'https://picsum.photos/seed/pegasus-41/300/300',   blurb: 'Responsive ReactX foam — the everyday road runner.', specs: { material: 'Engineered mesh', sole: 'ReactX', waterproof: 'No', fit: 'True to size' } },
+            { id: 'slide',   brand: 'Adidas',           name: 'Adilette Slide',      price: 2999,  was: 3499,  rating: 4.3, cat: 'slides',     img: 'https://picsum.photos/seed/adilette/300/300',     blurb: 'Cloudfoam footbed, the post-run recovery slide.', specs: { material: 'Synthetic', sole: 'Cloudfoam', waterproof: 'Yes', fit: 'True to size' } },
+            { id: 'hoodie',  brand: 'VEGNONVEG',        name: 'Heavyweight Hoodie',  price: 4499,  was: null,  rating: 4.5, cat: 'apparel',    img: 'https://picsum.photos/seed/hoodie-vnv/300/300',   blurb: '420gsm loopback cotton, boxy fit, ribbed cuffs.', specs: { material: '100% cotton', fit: 'Oversized', care: 'Cold wash', waterproof: 'No' } }
+        ];
+        const byId = (id) => CATALOG.find(p => p.id === id);
+
+        const REVIEWS = {
+            samba: { avg: 4.7, count: 1284, dist: [78, 14, 5, 2, 1], items: [
+                { name: 'Aarav M.', r: 5, t: 'Cleanest everyday sneaker. Goes with jeans and shorts alike.' },
+                { name: 'Priya S.', r: 5, t: 'True to size, super comfy out of the box.' },
+                { name: 'Kabir R.', r: 4, t: 'Love them, just wish the white got dirty less easily.' }
+            ]},
+            dunk: { avg: 4.6, count: 980, dist: [72, 18, 6, 3, 1], items: [
+                { name: 'Ishaan T.', r: 5, t: 'Panda Dunks live up to the hype. Crisp.' },
+                { name: 'Meera J.', r: 4, t: 'Runs slightly narrow but break in nicely.' }
+            ]}
+        };
+        const reviewsFor = (id) => REVIEWS[id] || { avg: byId(id).rating, count: 312, dist: [68, 20, 7, 3, 2], items: [
+            { name: 'Verified Buyer', r: 5, t: 'Exactly as described — great quality and quick delivery.' },
+            { name: 'Verified Buyer', r: 4, t: 'Happy with the purchase, would recommend.' }
+        ]};
+
+        const ORDERS = [
+            { id: 'VNV-48217', date: '24 May', item: byId('dunk'), step: 3, steps: [
+                { label: 'Order placed', date: '24 May' },
+                { label: 'Packed', date: '24 May' },
+                { label: 'Shipped', date: '25 May' },
+                { label: 'Out for delivery', date: '27 May' },
+                { label: 'Delivered', date: 'Est. 27 May' }
+            ]},
+            { id: 'VNV-47980', date: '12 May', item: byId('airmax'), step: 4, steps: [
+                { label: 'Order placed', date: '12 May' },
+                { label: 'Packed', date: '12 May' },
+                { label: 'Shipped', date: '13 May' },
+                { label: 'Out for delivery', date: '15 May' },
+                { label: 'Delivered', date: '15 May' }
+            ]}
+        ];
+
+        /* ---------------- Per-wrapper cart state ---------------- */
+        const carts = new WeakMap();
+        const cartOf = (w) => { if (!carts.has(w)) carts.set(w, []); return carts.get(w); };
+
+        /* ---------------- DOM helpers ---------------- */
+        function el(tag, cls, html) {
+            const n = document.createElement(tag);
+            if (cls) n.className = cls;
+            if (html != null) n.innerHTML = html;
+            return n;
+        }
+        function chatOf(wrapper) {
+            const sheet = wrapper.querySelector('.ai-sheet');
+            return sheet && sheet.querySelector('.ai-chat');
+        }
+        function openSheet(wrapper) {
+            const sheet = wrapper.querySelector('.ai-sheet');
+            if (sheet) sheet.classList.add('chatting');
+            wrapper.classList.add('has-chat', 'exp-active');
+        }
+        function addUser(chat, text) {
+            const m = el('div', 'ai-message user'); m.textContent = text;
+            chat.appendChild(m); chat.scrollTop = chat.scrollHeight;
+        }
+        function addNode(chat, node, label) {
+            const m = el('div', 'ai-message ai');
+            m.style.maxWidth = '92%';
+            m.style.background = 'transparent';
+            m.style.boxShadow = 'none';
+            m.style.padding = '0';
+            if (label) { const p = el('div', 'rc-note'); p.textContent = label; m.appendChild(p); }
+            m.appendChild(node);
+            chat.appendChild(m); chat.scrollTop = chat.scrollHeight;
+        }
+        function addText(chat, text) {
+            const m = el('div', 'ai-message ai'); m.textContent = text;
+            chat.appendChild(m); chat.scrollTop = chat.scrollHeight;
+        }
+        function withLoader(chat, done) {
+            const loader = el('div', 'ai-message ai ai-loader',
+                '<span class="dot"></span><span class="dot"></span><span class="dot"></span>');
+            chat.appendChild(loader); chat.scrollTop = chat.scrollHeight;
+            setTimeout(() => { loader.remove(); done(); }, 850);
+        }
+
+        /* ---------------- Card builders ---------------- */
+        function productCardNode(p, wrapper) {
+            const card = el('div', 'rc-card');
+            card.innerHTML =
+                '<img class="rc-img" src="' + p.img + '" alt="' + p.name + '">' +
+                '<div class="rc-body">' +
+                    '<div class="rc-brand">' + p.brand + '</div>' +
+                    '<div class="rc-name">' + p.name + '</div>' +
+                    '<div class="rc-rating"><span class="rc-stars">' + stars(p.rating) + '</span>' + p.rating + '</div>' +
+                    '<div class="rc-price">' + fmt(p.price) + (p.was ? '<span class="rc-was">' + fmt(p.was) + '</span>' : '') + '</div>' +
+                '</div>';
+            const btn = el('button', 'rc-add'); btn.textContent = 'Add to cart';
+            btn.addEventListener('click', (e) => { e.stopPropagation(); addToCart(wrapper, p, btn); });
+            card.querySelector('.rc-body').appendChild(btn);
+            return card;
+        }
+        function carouselNode(list, wrapper) {
+            const row = el('div', 'rc rc-carousel');
+            list.forEach(p => row.appendChild(productCardNode(p, wrapper)));
+            return row;
+        }
+        function productPinnedNode(p) {
+            const n = el('div', 'rc-product');
+            n.innerHTML =
+                '<img class="rc-img" src="' + p.img + '" alt="' + p.name + '">' +
+                '<div class="rc-body">' +
+                    '<div class="rc-brand">' + p.brand + '</div>' +
+                    '<div class="rc-name">' + p.name + '</div>' +
+                    '<div class="rc-rating"><span class="rc-stars">' + stars(p.rating) + '</span>' + p.rating + '</div>' +
+                    '<div class="rc-price">' + fmt(p.price) + '</div>' +
+                '</div>';
+            return n;
+        }
+        function reviewsNode(p) {
+            const rv = reviewsFor(p.id);
+            const wrap = el('div', 'rc rc-reviews');
+            const bars = rv.dist.map((pct, i) =>
+                '<div class="rc-rev-bar"><span>' + (5 - i) + '★</span><span class="rc-track"><span class="rc-fill" style="width:' + pct + '%"></span></span></div>'
+            ).join('');
+            wrap.appendChild(el('div', 'rc-rev-summary',
+                '<div class="rc-rev-score">' + rv.avg + '<small>' + rv.count.toLocaleString('en-IN') + ' reviews</small></div>' +
+                '<div class="rc-rev-bars">' + bars + '</div>'));
+            rv.items.forEach(it => {
+                wrap.appendChild(el('div', 'rc-review',
+                    '<div class="rc-rev-head"><span class="rc-stars">' + stars(it.r) + '</span><span class="rc-rev-name">' + it.name + '</span></div>' +
+                    '<div class="rc-rev-text">' + it.t + '</div>'));
+            });
+            return wrap;
+        }
+        function cartCardNode(wrapper, justAdded) {
+            const cart = cartOf(wrapper);
+            const total = cart.reduce((s, p) => s + p.price, 0);
+            const card = el('div', 'rc rc-cart');
+            card.appendChild(el('div', 'rc-cart-head',
+                '<span class="rc-check">✓</span> Added ' + justAdded.name + ' to your cart'));
+            cart.forEach(p => {
+                card.appendChild(el('div', 'rc-cart-line',
+                    '<img src="' + p.img + '"><span class="rc-cl-name">' + p.name + '</span><span class="rc-cl-price">' + fmt(p.price) + '</span>'));
+            });
+            card.appendChild(el('div', 'rc-cart-total', '<span>Total (' + cart.length + ')</span><span>' + fmt(total) + '</span>'));
+            const cta = el('button', 'rc-cta'); cta.textContent = 'Go to checkout';
+            cta.addEventListener('click', (e) => { e.stopPropagation();
+                const chat = chatOf(wrapper); addText(chat, 'Opening secure checkout… (demo)'); });
+            card.appendChild(cta);
+            return card;
+        }
+        function timelineNode(order) {
+            const n = el('div', 'rc rc-timeline');
+            n.appendChild(el('div', 'rc-tl-order', 'Order ' + order.id + ' · ' + order.item.name));
+            order.steps.forEach((s, i) => {
+                const done = i < order.step, current = i === order.step;
+                const step = el('div', 'rc-tl-step' + (done ? ' done' : '') + (current ? ' current' : ''));
+                const last = i === order.steps.length - 1;
+                step.innerHTML =
+                    '<div class="rc-tl-rail"><span class="rc-tl-dot"></span>' + (last ? '' : '<span class="rc-tl-line"></span>') + '</div>' +
+                    '<div class="rc-tl-body"><div class="rc-tl-label">' + s.label + '</div><div class="rc-tl-date">' + s.date + '</div></div>';
+                n.appendChild(step);
+            });
+            return n;
+        }
+        function refundFormNode(wrapper, order) {
+            const n = el('div', 'rc rc-form');
+            n.appendChild(el('div', 'rc-form-title', 'Refund · ' + order.item.name + ' (' + order.id + ')'));
+            n.appendChild(productPinnedNode(order.item));
+            n.appendChild(el('div', 'rc-form-title', 'Reason for return'));
+            const row = el('div', 'rc-reason-row');
+            ['Wrong size', 'Changed my mind', 'Defective', 'Not as described'].forEach(r => {
+                const b = el('button', 'rc-reason'); b.textContent = r;
+                b.addEventListener('click', (e) => { e.stopPropagation();
+                    row.querySelectorAll('.rc-reason').forEach(x => x.classList.remove('sel'));
+                    b.classList.add('sel');
+                    const chat = chatOf(wrapper);
+                    withLoader(chat, () => {
+                        const card = el('div', 'rc rc-ticket');
+                        card.innerHTML =
+                            '<div class="rc-ticket-head">↩︎ Refund approved</div>' +
+                            '<div class="rc-ticket-eta">' + fmt(order.item.price) + ' will be refunded to your original payment method in 5–7 business days. A prepaid return label has been emailed to you.</div>';
+                        addNode(chat, card);
+                    });
+                });
+                row.appendChild(b);
+            });
+            n.appendChild(row);
+            return n;
+        }
+        function ticketNode(reason) {
+            const id = 'TKT-' + Math.floor(10000 + Math.random() * 89999);
+            const n = el('div', 'rc rc-ticket');
+            n.innerHTML =
+                '<div class="rc-ticket-head">🎧 Connected to support <span class="rc-ticket-id">#' + id + '</span></div>' +
+                '<div class="rc-ticket-eta">A specialist will join in under 2 minutes. Average reply time today is 1m 40s.</div>' +
+                '<div class="rc-agent"><span class="rc-agent-avatar">RA</span><span class="rc-ticket-eta">Riya from Support is reviewing your request…</span></div>';
+            return n;
+        }
+
+        /* ---------------- Add to cart ---------------- */
+        function addToCart(wrapper, p, btn) {
+            const cart = cartOf(wrapper);
+            if (!cart.find(x => x.id === p.id)) cart.push(p);
+            if (btn) { btn.textContent = 'Added ✓'; btn.classList.add('added'); }
+            const chat = chatOf(wrapper);
+            openSheet(wrapper);
+            withLoader(chat, () => {
+                addNode(chat, cartCardNode(wrapper, p));
+                // upsell
+                const ups = CATALOG.filter(x => x.id !== p.id && (x.cat === 'slides' || x.cat === 'apparel' || x.id === 'samba')).slice(0, 4);
+                withLoader(chat, () => addNode(chat, carouselNode(ups, wrapper), 'Frequently bought together'));
+            });
+        }
+
+        /* ---------------- Intent router ---------------- */
+        function route(wrapper, raw) {
+            const q = (raw || '').toLowerCase().trim();
+            if (!q) return;
+            const chat = chatOf(wrapper);
+            openSheet(wrapper);
+            addUser(chat, raw);
+
+            // explicit add: "add <product> to cart"
+            const addMatch = CATALOG.find(p => q.includes('add') && q.includes(p.name.split(' ')[0].toLowerCase()));
+            if (addMatch) { withLoader(chat, () => addToCart(wrapper, addMatch)); return; }
+
+            // reviews
+            if (q.includes('review') || q.includes('rating') || q.includes('what do people')) {
+                const p = CATALOG.find(x => q.includes(x.name.split(' ')[0].toLowerCase())) || byId('samba');
+                withLoader(chat, () => addNode(chat, reviewsNode(p), 'Here’s what shoppers say about the ' + p.name)); return;
+            }
+            // order tracking
+            if (q.includes('track') || q.includes('where') && q.includes('order') || q.includes('order status')) {
+                withLoader(chat, () => { addText(chat, 'Here’s your most recent order:'); addNode(chat, timelineNode(ORDERS[0])); }); return;
+            }
+            // refund / return
+            if (q.includes('refund') || q.includes('return')) {
+                withLoader(chat, () => { addText(chat, 'Sure — which order would you like to return?'); addNode(chat, refundFormNode(wrapper, ORDERS[0])); }); return;
+            }
+            // human / support
+            if (q.includes('human') || q.includes('agent') || q.includes('support') || q.includes('talk to')) {
+                withLoader(chat, () => addNode(chat, ticketNode(raw))); return;
+            }
+            // product Q&A: spec questions
+            const specP = CATALOG.find(x => q.includes(x.name.split(' ')[0].toLowerCase()));
+            if (specP && (q.includes('?') || q.includes('waterproof') || q.includes('size') || q.includes('material') || q.includes('sole'))) {
+                withLoader(chat, () => {
+                    addNode(chat, productPinnedNode(specP));
+                    let ans = 'The ' + specP.name + ' is ' + specP.blurb.toLowerCase();
+                    if (q.includes('waterproof')) ans = specP.specs.waterproof === 'Yes' ? 'Yes — the ' + specP.name + ' is water-resistant.' : 'The ' + specP.name + ' is not waterproof — best kept for dry days.';
+                    else if (q.includes('size') || q.includes('fit')) ans = 'Fit: ' + specP.specs.fit + '. ' + specP.blurb;
+                    else if (q.includes('material')) ans = 'Material: ' + specP.specs.material + '.';
+                    else if (q.includes('sole')) ans = 'Sole: ' + specP.specs.sole + '.';
+                    addText(chat, ans);
+                });
+                return;
+            }
+            // discovery (default): filter catalog by keywords + price
+            let results = CATALOG.slice();
+            const priceMatch = q.match(/(\d[\d,]{2,})/);
+            if (q.includes('running')) results = results.filter(p => p.cat === 'running');
+            else if (q.includes('slide')) results = results.filter(p => p.cat === 'slides');
+            else if (q.includes('jacket') || q.includes('hoodie') || q.includes('apparel')) results = results.filter(p => p.cat === 'apparel');
+            else if (q.includes('shoe') || q.includes('sneaker')) results = results.filter(p => p.cat === 'lifestyle' || p.cat === 'running');
+            if (priceMatch) { const max = parseInt(priceMatch[1].replace(/,/g, ''), 10); results = results.filter(p => p.price <= max); }
+            if (!results.length) { withLoader(chat, () => addText(chat, 'I couldn’t find a match for that — try “running shoes” or “slides under ₹3000”.')); return; }
+            withLoader(chat, () => addNode(chat, carouselNode(results.slice(0, 6), wrapper), 'Found ' + results.length + ' picks for you'));
+        }
+
+        /* ---------------- Per-tab wiring ---------------- */
+        const SCENARIO_TABS = {
+            13: ['Find running shoes', 'Slides under ₹3000', 'Reviews for Samba', 'Add Dunk Low to cart'],
+            14: ['Track my order', 'Return an item', 'I want a refund', 'Talk to a human'],
+            15: ['Find running shoes', 'Is the Air Max waterproof?', 'Reviews for Dunk', 'Add Samba to cart']
+        };
+
+        Object.keys(SCENARIO_TABS).forEach((tabId) => {
+            const tabEl = document.querySelector('.tab-content[data-tab="' + tabId + '"]');
+            if (!tabEl) return;
+            const wrapper = tabEl.querySelector('.liquid-glass-wrapper');
+            if (!wrapper) return;
+            const input = wrapper.querySelector('input.placeholder');
+
+            // Inject scenario chips (distinct .scenario-chip class so the
+            // generic .ai-chip text handler never touches them).
+            const chipsBox = wrapper.querySelector('.ai-chips');
+            if (chipsBox) {
+                chipsBox.innerHTML = '';
+                SCENARIO_TABS[tabId].forEach(label => {
+                    const c = el('button', 'scenario-chip');
+                    c.textContent = label;
+                    chipsBox.appendChild(c);
+                });
+            }
+
+            // Capture-phase interceptor on the tab. Scenario-chip clicks
+            // and send-button clicks (including those synthesized by the
+            // generic Enter→send.click() handler) are caught here during
+            // capture and routed to the intent engine; stopPropagation
+            // prevents the generic text handlers (target/bubble phase)
+            // from ever firing for these tabs.
+            tabEl.addEventListener('click', (e) => {
+                const chip = e.target.closest('.scenario-chip');
+                if (chip) {
+                    e.stopPropagation();
+                    route(wrapper, chip.textContent.trim());
+                    return;
+                }
+                const send = e.target.closest('.icon.send');
+                if (send) {
+                    e.stopPropagation();
+                    const text = input ? input.value.trim() : '';
+                    if (!text) return;
+                    route(wrapper, text);
+                    input.value = '';
+                    send.classList.add('disabled'); send.disabled = true;
+                }
+            }, true);
+        });
+    })();
+
+    </script>
+    <script>
+      // Storybook theme support: ?theme=dark sets a dark host bg so the
+      // variant's luminance detector flips the widget into .widget-dark.
+      (function () {
+        const t = new URLSearchParams(location.search).get('theme');
+        if (t === 'dark') document.body.style.background = '#0f1115';
+      })();
+    </script>
+
+</body>
+</html>

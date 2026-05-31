@@ -1,0 +1,28 @@
+        /* ============================================
+           DYNAMIC SURFACE VARS
+           --surface-tint-rgb  : average color sampled from the active
+                                 bg, shade-shifted so the bar/sheet
+                                 always contrast against the backdrop
+                                 while keeping the bg's hue.
+           --surface-accent-rgb: brightened sample, drives the rotating
+                                 ring, send button, focus halo.
+           Defaults below are only used until JS samples the active bg.
+           ============================================ */
+        :root {
+            --surface-tint-rgb: 244, 244, 246;
+            /* Fixed dark accent — used by the active send button
+               and the sent (user) chat bubble. Not pure black. */
+            --accent: #2c2c2e;
+            --on-accent: rgba(255, 255, 255, 0.98);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+            background: #0a0a0a;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+        }

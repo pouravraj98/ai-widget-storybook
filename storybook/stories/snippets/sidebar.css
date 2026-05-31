@@ -1,0 +1,12 @@
+.tab-content.ecom-tab.ecom-tab-right.place-sidebar .liquid-glass-wrapper {
+            left: 24px; right: auto;
+        }
+
+.tab-content.ecom-tab.ecom-tab-right.place-sidebar .ai-sheet,
+        .tab-content.ecom-tab.ecom-tab-right.place-sidebar .ai-sheet:not(.chatting),
+        .tab-content.ecom-tab.ecom-tab-right.place-sidebar .ai-sheet.chatting {
+            position: fixed;
+            top: 0; right: 0; bottom: 0; left: auto;
+            width: 380px; height: 100vh; max-height: 100vh;
+            border-radius: 0;
+        }

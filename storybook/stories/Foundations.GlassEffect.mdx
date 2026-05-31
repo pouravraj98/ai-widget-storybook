@@ -1,0 +1,22 @@
+import { Meta, Source } from '@storybook/blocks';
+import glassCss from './snippets/foundations/glass.css?raw';
+
+<Meta title="Foundations/Glass Effect" />
+
+# Glass Effect
+
+The Apple-style "liquid glass" surface is composed of three stacked
+layers inside `.liquid-glass-wrapper`:
+
+1. **`.liquid-glass-effect`** — `backdrop-filter: blur(...)` for the
+   frost. This is the layer that picks up the host background.
+2. **`.liquid-glass-tint`** — a soft fill using
+   `rgba(var(--surface-tint-rgb), ...)`. The tint is what carries the
+   sampled host hue into the bar.
+3. **`.liquid-glass-shine`** — inner highlight + edge gradient. Pure
+   decoration, no input on theme.
+
+Together they read as one continuous pill. Browsers without
+`backdrop-filter` support fall back to the tint layer alone.
+
+<Source language="css" code={glassCss} dark />

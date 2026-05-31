@@ -1,0 +1,18 @@
+import { Meta, Source } from '@storybook/blocks';
+import tokensCss from './snippets/foundations/tokens.css?raw';
+
+<Meta title="Foundations/Tokens" />
+
+# Tokens
+
+The two CSS custom properties that drive the widget's colors, plus the
+fixed accent + base body. `--surface-tint-rgb` is sampled at runtime
+from the host page; the rest are static.
+
+| Token | Value | Used for |
+| --- | --- | --- |
+| `--surface-tint-rgb` | dynamic (sampled from host bg) | Bar + sheet tint |
+| `--accent` | `#2c2c2e` | Send button, user chat bubble |
+| `--on-accent` | `rgba(255,255,255,0.98)` | Text on accent surfaces |
+
+<Source language="css" code={tokensCss} dark />

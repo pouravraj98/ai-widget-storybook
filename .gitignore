@@ -1,2 +1,10 @@
 .DS_Store
 .vscode/
+
+# Storybook deps + build output
+storybook/node_modules/
+storybook/storybook-static/
+
+# Editor cruft
+*.swp
+.idea/

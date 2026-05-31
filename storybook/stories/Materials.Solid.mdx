@@ -1,0 +1,25 @@
+import { Meta, Story, Source } from '@storybook/blocks';
+import * as Stories from './Materials.Solid.stories.js';
+import htmlFull from './snippets/full/solid.html?raw';
+import cssFull from './snippets/full/solid.css?raw';
+
+<Meta of={Stories} />
+
+# Materials / Solid
+
+Opaque surface — no blur, no tint, no glow. Flat 1px border + one
+conventional drop shadow. Maximum legibility, no GPU cost, universal
+browser support.
+
+> Full self-contained source from `variants/solid/`. Copy either block
+> to drop the widget into another project as a standalone file.
+
+<Story of={Stories.Default} />
+
+## Full `index.html`
+
+<Source language="html" code={htmlFull} dark />
+
+## Full `style.css`
+
+<Source language="css" code={cssFull} dark />

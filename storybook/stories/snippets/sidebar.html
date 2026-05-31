@@ -1,0 +1,91 @@
+<div class="tab-content active ecom-tab ecom-tab-right place-sidebar" data-tab="22">
+            <div class="liquid-glass-wrapper search-bar-v0">
+                <div class="liquid-glass-effect"></div>
+                <div class="liquid-glass-tint"></div>
+                <div class="liquid-glass-shine"></div>
+
+                <!-- Search icon shown inside the resting circle -->
+                <div class="search-icon">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="11" cy="11" r="7"/>
+                        <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                    </svg>
+                </div>
+
+                <div class="ai-sheet">
+                    <div class="ai-header">
+                        <div class="ai-logo" aria-label="AI">
+                            <svg viewBox="0 0 24 24" fill="currentColor">
+                                <path d="M12 1.5l1.7 6.3 6.3 1.7-6.3 1.7-1.7 6.3-1.7-6.3-6.3-1.7 6.3-1.7z"/>
+                            </svg>
+                        </div>
+                        <div class="ai-header-actions">
+                            <button class="ai-header-btn ai-expand" aria-label="Toggle size">
+                                <svg class="ai-expand-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="14 4 20 4 20 10"/>
+                                    <polyline points="10 20 4 20 4 14"/>
+                                    <line x1="14" y1="10" x2="20" y2="4"/>
+                                    <line x1="10" y1="14" x2="4" y2="20"/>
+                                </svg>
+                                <svg class="ai-collapse-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <polyline points="14 4 14 10 20 10"/>
+                                    <polyline points="10 20 10 14 4 14"/>
+                                    <line x1="14" y1="10" x2="20" y2="4"/>
+                                    <line x1="10" y1="14" x2="4" y2="20"/>
+                                </svg>
+                            </button>
+                            <button class="ai-header-btn ai-close" aria-label="Close">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                                    <line x1="6" y1="6" x2="18" y2="18"/>
+                                    <line x1="18" y1="6" x2="6" y2="18"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="ai-chips">
+                        <button class="ai-chip">What can you do?</button>
+                        <button class="ai-chip">Explain a concept</button>
+                        <button class="ai-chip">Help me brainstorm</button>
+                    </div>
+                    <div class="ai-chat"></div>
+
+                    <!-- Input row lives INSIDE the sheet for this tab.
+                         JS continues to query input.placeholder + .icon.send
+                         via wrapper.querySelector — those still resolve here
+                         because they're descendants of the wrapper. -->
+                    <div class="sheet-input-row">
+                        <!-- Voice-waves chip — floats above this input row when recording. -->
+                        <div class="voice-waves" aria-hidden="true">
+                            <span></span><span></span><span></span><span></span><span></span>
+                        </div>
+                        <div class="search-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <circle cx="11" cy="11" r="7"/>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                            </svg>
+                        </div>
+                        <input class="placeholder" type="text" placeholder="Ask anything...">
+                        <div class="right-icons">
+                            <button class="icon" aria-label="Add">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                                    <line x1="12" y1="5" x2="12" y2="19"/>
+                                    <line x1="5" y1="12" x2="19" y2="12"/>
+                                </svg>
+                            </button>
+                            <button class="icon" aria-label="Voice">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <rect x="9" y="3" width="6" height="12" rx="3"/>
+                                    <path d="M5 11a7 7 0 0 0 14 0"/>
+                                    <line x1="12" y1="19" x2="12" y2="22"/>
+                                </svg>
+                            </button>
+                            <button class="icon send disabled" aria-label="Send" disabled>
+                                <svg viewBox="0 0 24 24" fill="currentColor">
+                                    <path d="M3.4 20.4l17.45-7.48c.81-.35.81-1.49 0-1.84L3.4 3.6c-.66-.29-1.39.2-1.39.91L2 9.12c0 .5.37.93.87.99L17 12L2.87 13.88c-.5.07-.87.5-.87 1L2.01 19.5c0 .71.73 1.2 1.39.9z"/>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>

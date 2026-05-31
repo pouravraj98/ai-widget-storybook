@@ -1,0 +1,25 @@
+.tab-content.ecom-tab.place-center .liquid-glass-wrapper {
+            top: 42%; bottom: auto; left: 50%;
+            transform: translate(-50%, -50%);
+        }
+
+.tab-content.ecom-tab.place-center .liquid-glass-wrapper:hover,
+        .tab-content.ecom-tab.place-center .liquid-glass-wrapper:not(.exp-active):hover {
+            transform: translate(-50%, -50%);
+        }
+
+.tab-content.ecom-tab.place-center .ai-sheet { top: calc(100% + 14px); bottom: auto; }
+
+.tab-content.ecom-tab.place-center::before {
+            content: '';
+            position: fixed; inset: 0;
+            background: rgba(0,0,0,0.45);
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.3s ease;
+            z-index: 40;
+        }
+
+.tab-content.ecom-tab.place-center:has(.liquid-glass-wrapper.exp-active)::before,
+        .tab-content.ecom-tab.place-center:has(.liquid-glass-wrapper.has-chat)::before {
+            opacity: 1;
+        }

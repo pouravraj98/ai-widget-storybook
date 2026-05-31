@@ -1,0 +1,88 @@
+        /* ============================================
+           SPOTLIGHT-STYLE BAR
+
+           Clean white frosted pill, soft drop shadow,
+           hairline inner highlight. Only the tint color
+           is dynamic — it samples the active bg so the
+           glass picks up its hue.
+
+           Layers:
+           1. .liquid-glass-effect — backdrop blur (frost)
+           2. .liquid-glass-tint   — light tint sampled from bg
+           3. .liquid-glass-shine  — hairline inner border
+           4. Content (search icon + input + right icons)
+           ============================================ */
+        .liquid-glass-wrapper {
+            position: relative;
+            width: 480px;
+            height: 68px;
+            border-radius: 34px;
+            display: flex;
+            align-items: center;
+            padding: 0 26px 0 18px;
+            gap: 12px;
+            cursor: text;
+            transition:
+                transform 0.3s ease,
+                box-shadow 0.3s ease,
+                width 0.4s cubic-bezier(0.32, 0.72, 0.16, 1);
+            box-shadow:
+                0 1px 0 rgba(255, 255, 255, 0.6) inset,
+                0 10px 30px rgba(0, 0, 0, 0.14),
+                0 2px 6px rgba(0, 0, 0, 0.08);
+        }
+
+        .liquid-glass-wrapper:hover {
+            transform: translateY(-4px);
+            box-shadow:
+                0 1px 0 rgba(255, 255, 255, 0.65) inset,
+                0 22px 48px rgba(0, 0, 0, 0.22),
+                0 4px 12px rgba(0, 0, 0, 0.14);
+        }
+
+        /* Focused: deeper shadow + a soft halo that uses the
+           dynamic surface tint, so the glow takes on the bg hue. */
+        .liquid-glass-wrapper:focus-within {
+            box-shadow:
+                0 1px 0 rgba(255, 255, 255, 0.7) inset,
+                0 16px 40px rgba(0, 0, 0, 0.22),
+                0 2px 8px rgba(0, 0, 0, 0.10),
+                0 0 36px 4px rgba(var(--surface-tint-rgb), 0.75),
+                0 0 90px 26px rgba(var(--surface-tint-rgb), 0.42);
+        }
+
+        /* Layer 1: Frost — backdrop blur + saturation.
+           translateZ + will-change force a dedicated GPU layer
+           so the backdrop-filter renders synchronously. */
+        .liquid-glass-effect {
+            position: absolute;
+            z-index: 0;
+            inset: 0;
+            border-radius: 34px;
+            backdrop-filter: blur(48px) saturate(200%);
+            -webkit-backdrop-filter: blur(48px) saturate(200%);
+            overflow: hidden;
+            transform: translateZ(0);
+            will-change: backdrop-filter;
+        }
+
+        /* Layer 2: Tint — light frosted material, sampled hue from bg. */
+        .liquid-glass-tint {
+            position: absolute;
+            z-index: 1;
+            inset: 0;
+            border-radius: 34px;
+            background: rgba(var(--surface-tint-rgb), 0.88);
+            transition: background 0.4s ease;
+        }
+
+        /* Layer 3: Hairline inner border — Spotlight's quiet edge. */
+        .liquid-glass-shine {
+            position: absolute;
+            z-index: 2;
+            inset: 0;
+            border-radius: 34px;
+            pointer-events: none;
+            box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+        }
+

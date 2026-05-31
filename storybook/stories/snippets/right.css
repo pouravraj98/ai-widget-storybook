@@ -1,0 +1,274 @@
+.tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper {
+            left: auto;
+            right: 24px;
+            transform: none;
+        }
+
+.tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper:hover {
+            transform: none;
+        }
+
+.tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper:not(.exp-active):hover {
+            transform: translateY(-2px) scale(1.04);
+        }
+
+.tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper,
+        .tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper.exp-active {
+            width: 56px;
+            height: 56px;
+            border-radius: 28px;
+            padding: 0;
+            justify-content: center;
+            gap: 0;
+            cursor: pointer;
+        }
+
+.tab-content.ecom-tab.ecom-tab-right .ai-sheet {
+            left: auto;
+            right: 0;
+            width: 380px;
+            height: 460px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            padding: 14px;
+            bottom: calc(100% + 14px);
+        }
+
+.tab-content.ecom-tab.ecom-tab-right .ai-sheet:not(.chatting) .ai-chips {
+            margin-top: auto;
+        }
+
+.tab-content.ecom-tab.ecom-tab-right .ai-header {
+            display: flex;
+        }
+
+.tab-content.ecom-tab.ecom-tab-right .ai-sheet.expanded {
+            width: min(96vw, 480px);
+            height: min(82vh, 660px);
+        }
+
+.tab-content.ecom-tab.ecom-tab-right .ai-sheet:not(.chatting) {
+            background: rgba(248, 248, 248, 0.80);
+            backdrop-filter: blur(28px) saturate(180%);
+            -webkit-backdrop-filter: blur(28px) saturate(180%);
+            box-shadow:
+                inset 0 1.5px 0 rgba(255, 255, 255, 1),
+                inset 0 0 0 0.5px rgba(255, 255, 255, 0.55),
+                0 16px 44px rgba(0, 0, 0, 0.18),
+                0 4px 12px rgba(0, 0, 0, 0.08);
+            padding: 14px;
+        }
+
+.tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper.widget-dark .ai-sheet:not(.chatting) {
+            background: rgba(48, 50, 60, 0.58);
+            backdrop-filter: blur(40px) saturate(200%);
+            -webkit-backdrop-filter: blur(40px) saturate(200%);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.28),
+                0 16px 44px rgba(0, 0, 0, 0.45),
+                0 4px 12px rgba(0, 0, 0, 0.25);
+            padding: 14px;
+        }
+
+.tab-content.ecom-tab.ecom-tab-right .ai-chip {
+            background: rgba(255, 255, 255, 0.55);
+            backdrop-filter: blur(10px) saturate(160%);
+            -webkit-backdrop-filter: blur(10px) saturate(160%);
+            box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.08);
+            color: rgba(0, 0, 0, 0.78);
+        }
+
+.tab-content.ecom-tab.ecom-tab-right .ai-chip:hover {
+            background: rgba(255, 255, 255, 0.78);
+            box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.12);
+        }
+
+.tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper.widget-dark .ai-chip {
+            background: rgba(255, 255, 255, 0.08);
+            box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.14);
+            color: rgba(255, 255, 255, 0.85);
+        }
+
+.tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper.widget-dark .ai-chip:hover {
+            background: rgba(255, 255, 255, 0.14);
+            box-shadow: inset 0 0 0 0.5px rgba(255, 255, 255, 0.22);
+        }
+
+.tab-content.ecom-tab.ecom-tab-right .ai-sheet.chatting .ai-chat {
+            flex: 1;
+            max-height: none;
+        }
+
+.tab-content.ecom-tab.ecom-tab-right .sheet-input-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 8px 8px 12px;
+            border-radius: 18px;
+            background: #ffffff;
+            box-shadow:
+                inset 0 0 0 1px rgba(0, 0, 0, 0.10),
+                inset 0 1px 0 rgba(255, 255, 255, 0.9),
+                0 2px 8px rgba(0, 0, 0, 0.06),
+                0 1px 2px rgba(0, 0, 0, 0.04);
+        }
+
+.tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper.widget-dark .sheet-input-row {
+            background: rgba(60, 62, 72, 0.92);
+            backdrop-filter: blur(18px) saturate(180%);
+            -webkit-backdrop-filter: blur(18px) saturate(180%);
+            box-shadow:
+                inset 0 0 0 1px rgba(255, 255, 255, 0.22),
+                inset 0 1px 0 rgba(255, 255, 255, 0.20),
+                0 2px 8px rgba(0, 0, 0, 0.50),
+                0 1px 2px rgba(0, 0, 0, 0.35);
+        }
+
+.tab-content.ecom-tab.ecom-tab-right .sheet-input-row .placeholder {
+            font-size: 0.95rem;
+        }
+
+.tab-content.ecom-tab.ecom-tab-right .sheet-input-row .right-icons {
+            gap: 8px;
+        }
+
+.tab-content.ecom-tab.ecom-tab-right .sheet-input-row .icon.send {
+            width: 32px;
+            height: 32px;
+        }
+
+.tab-content.ecom-tab.ecom-tab-right .sheet-input-row .icon.send svg {
+            width: 14px;
+            height: 14px;
+        }
+
+.tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper:not(.exp-active) .placeholder,
+        .tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper:not(.exp-active) .right-icons {
+            display: none;
+        }
+
+.tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper.exp-active .placeholder {
+            display: block;
+            flex: 1;
+        }
+
+.tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper.exp-active .right-icons {
+            display: flex;
+        }
+
+.tab-content.ecom-tab.ecom-tab-right .voice-waves {
+            padding: 7px 20px;
+        }
+
+.tab-content.ecom-tab.ecom-tab-right .voice-waves span:nth-child(1) { height: 9px;  }
+
+.tab-content.ecom-tab.ecom-tab-right .voice-waves span:nth-child(2) { height: 13px; }
+
+.tab-content.ecom-tab.ecom-tab-right .voice-waves span:nth-child(3) { height: 16px; }
+
+.tab-content.ecom-tab.ecom-tab-right .voice-waves span:nth-child(4) { height: 17px; }
+
+.tab-content.ecom-tab.ecom-tab-right .voice-waves span:nth-child(5) { height: 14px; }
+
+.tab-content.ecom-tab.ecom-tab-right .voice-waves span:nth-child(6) { height: 11px; }
+
+.tab-content.ecom-tab.ecom-tab-right .voice-waves span:nth-child(7) { height: 9px;  }
+
+.tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper.voice-listening .sheet-input-row {
+            margin-top: auto;
+        }
+
+.tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper.voice-listening > .voice-waves {
+            display: none;
+        }
+
+.tab-content.ecom-tab.ecom-tab-right .sheet-input-row {
+            position: relative;
+        }
+
+.tab-content.ecom-tab.ecom-tab-right .liquid-glass-wrapper.voice-listening .sheet-input-row > .voice-waves {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+.tab-content.ecom-tab.ecom-tab-right.solid-tab .ai-sheet,
+        .tab-content.ecom-tab.ecom-tab-right.solid-tab .ai-sheet:not(.chatting) {
+            background: #ffffff;
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+            box-shadow: inset 0 0 0 1px rgba(0,0,0,0.08), 0 14px 34px rgba(0,0,0,0.16);
+        }
+
+.tab-content.ecom-tab.ecom-tab-right.solid-tab .liquid-glass-wrapper.widget-dark .ai-sheet,
+        .tab-content.ecom-tab.ecom-tab-right.solid-tab .liquid-glass-wrapper.widget-dark .ai-sheet:not(.chatting) {
+            background: #1c1d22;
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.12), 0 14px 34px rgba(0,0,0,0.60);
+        }
+
+.tab-content.ecom-tab.ecom-tab-right.solid-tab .ai-chip {
+            background: #ffffff;
+            backdrop-filter: none;
+            -webkit-backdrop-filter: none;
+            box-shadow: inset 0 0 0 1px rgba(0,0,0,0.12), 0 1px 3px rgba(0,0,0,0.08);
+            color: rgba(0,0,0,0.82);
+        }
+
+.tab-content.ecom-tab.ecom-tab-right.solid-tab .ai-chip:hover {
+            background: #f4f4f6;
+            box-shadow: inset 0 0 0 1px rgba(0,0,0,0.16), 0 2px 5px rgba(0,0,0,0.10);
+        }
+
+.tab-content.ecom-tab.ecom-tab-right.solid-tab .liquid-glass-wrapper.widget-dark .ai-chip {
+            background: rgba(255,255,255,0.10);
+            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.20);
+            color: rgba(255,255,255,0.9);
+        }
+
+.tab-content.ecom-tab.ecom-tab-right.solid-tab .liquid-glass-wrapper.widget-dark .ai-chip:hover {
+            background: rgba(255,255,255,0.16);
+        }
+
+.tab-content.ecom-tab.ecom-tab-right.place-bl .liquid-glass-wrapper {
+            left: 24px; right: auto;
+        }
+
+.tab-content.ecom-tab.ecom-tab-right.place-bl .ai-sheet { left: 0; right: auto; }
+
+.tab-content.ecom-tab.ecom-tab-right.place-tl .liquid-glass-wrapper {
+            top: 24px; left: 24px; right: auto; bottom: auto;
+        }
+
+.tab-content.ecom-tab.ecom-tab-right.place-tl .ai-sheet {
+            top: calc(100% + 14px); bottom: auto; left: 0; right: auto;
+        }
+
+.tab-content.ecom-tab.ecom-tab-right.place-tr .liquid-glass-wrapper {
+            top: 24px; right: 24px; left: auto; bottom: auto;
+        }
+
+.tab-content.ecom-tab.ecom-tab-right.place-tr .ai-sheet {
+            top: calc(100% + 14px); bottom: auto; left: auto; right: 0;
+        }
+
+.tab-content.ecom-tab.ecom-tab-right.place-sidebar .liquid-glass-wrapper {
+            left: 24px; right: auto;
+        }
+
+.tab-content.ecom-tab.ecom-tab-right.place-sidebar .ai-sheet,
+        .tab-content.ecom-tab.ecom-tab-right.place-sidebar .ai-sheet:not(.chatting),
+        .tab-content.ecom-tab.ecom-tab-right.place-sidebar .ai-sheet.chatting {
+            position: fixed;
+            top: 0; right: 0; bottom: 0; left: auto;
+            width: 380px; height: 100vh; max-height: 100vh;
+            border-radius: 0;
+        }
+
+.tab-content.ecom-tab.ecom-tab-right.place-fullscreen .ai-sheet,
+        .tab-content.ecom-tab.ecom-tab-right.place-fullscreen .ai-sheet:not(.chatting),
+        .tab-content.ecom-tab.ecom-tab-right.place-fullscreen .ai-sheet.chatting {
+            position: fixed;
+            inset: 0; top: 0; right: 0; bottom: 0; left: 0;
+            width: 100vw; height: 100vh; max-height: 100vh;
+            border-radius: 0;
+        }

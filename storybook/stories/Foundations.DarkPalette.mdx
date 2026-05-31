@@ -1,0 +1,23 @@
+import { Meta, Source } from '@storybook/blocks';
+import darkCss from './snippets/foundations/dark.css?raw';
+
+<Meta title="Foundations/Dark Palette" />
+
+# Dark Palette
+
+Dark mode is the union of every rule scoped to
+`.liquid-glass-wrapper.widget-dark` (and its descendants). The class is
+applied by the host-luminance detector when the page background is
+dark — in this Storybook, the **Widget theme** toolbar toggle simulates
+that by setting a dark body background.
+
+What flips in dark:
+
+- The glass layers re-tint to dark grey + add a brighter inner
+  highlight so the bar still reads as raised.
+- Chips and chat bubbles invert to light text on dark fills.
+- The voice-waves chip and send button accents shift.
+
+The light surface is the default — every rule below is an *override*.
+
+<Source language="css" code={darkCss} dark />

@@ -1,0 +1,25 @@
+import { Meta, Story, Source } from '@storybook/blocks';
+import * as Stories from './Materials.Glass.stories.js';
+import htmlFull from './snippets/full/glass.html?raw';
+import cssFull from './snippets/full/glass.css?raw';
+
+<Meta of={Stories} />
+
+# Materials / Glass
+
+The default material — frosted backdrop blur + soft tint + lit edge.
+The preview below uses the bottom-center pill as a canonical Glass
+example. For variations on placement, see **Placements**.
+
+> Full self-contained source from `variants/middle/`. Copy either
+> block to drop the widget into another project as a standalone file.
+
+<Story of={Stories.Default} />
+
+## Full `index.html`
+
+<Source language="html" code={htmlFull} dark />
+
+## Full `style.css`
+
+<Source language="css" code={cssFull} dark />

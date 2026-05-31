@@ -1,0 +1,20 @@
+import { Meta, Source } from '@storybook/blocks';
+import sheetCss from './snippets/foundations/sheet.css?raw';
+
+<Meta title="Foundations/Sheet & Chips" />
+
+# Sheet & Chips
+
+The reusable bits that compose the chat surface when the bar opens:
+
+- **`.ai-sheet`** — the floating panel above the bar. Has resting,
+  `.chatting`, and `.expanded` states.
+- **`.ai-chips`** / **`.ai-chip`** — suggested-prompt pills that appear
+  before the user types.
+- **`.ai-chat`** + **`.ai-message`** — message list and the
+  user/AI/`ai-loader` bubble variants.
+
+All four are styled at this primitive level once and then re-skinned by
+the placement and material variants on top.
+
+<Source language="css" code={sheetCss} dark />
